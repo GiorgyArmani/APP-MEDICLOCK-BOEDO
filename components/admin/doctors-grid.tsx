@@ -4,7 +4,10 @@ import { useState } from "react"
 import type { Doctor, Shift } from "@/lib/supabase/types"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Mail, Phone, Calendar, User } from "lucide-react"
+import { Input } from "@/components/ui/input"
+import { DoctorProfileDialog } from "@/components/doctor-profile-dialog"
+import { matchesName } from "@/lib/utils/names"
+import { Mail, Phone, Calendar, User, Search } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ShiftsCalendar } from "@/components/dashboard/shifts-calendar"
 
@@ -14,6 +17,7 @@ interface DoctorsGridProps {
 }
 
 export function DoctorsGrid({ doctors, shifts }: DoctorsGridProps) {
+    const [search, setSearch] = useState("")
     const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null)
     const [isModalOpen, setIsModalOpen] = useState(false)
 
@@ -22,6 +26,8 @@ export function DoctorsGrid({ doctors, shifts }: DoctorsGridProps) {
         consultorio: "Consultorio",
         completo: "Consultorio",
         administrator: "Administrador",
+        doctor: "Médico",
+        honorarios: "Honorarios",
     }
 
     const roleColors = {
@@ -29,6 +35,8 @@ export function DoctorsGrid({ doctors, shifts }: DoctorsGridProps) {
         consultorio: "bg-green-100 text-green-800",
         completo: "bg-green-100 text-green-800",
         administrator: "bg-red-100 text-red-800",
+        doctor: "bg-blue-100 text-blue-800",
+        honorarios: "bg-amber-100 text-amber-800",
     }
 
     const handleDoctorClick = (doctor: Doctor) => {
@@ -40,10 +48,24 @@ export function DoctorsGrid({ doctors, shifts }: DoctorsGridProps) {
         ? shifts.filter((s) => s.doctor_id === selectedDoctor.id)
         : []
 
+    const visibleDoctors = doctors.filter((d) => matchesName(d.full_name, search))
+
     return (
         <>
+            <div className="relative max-w-md">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden />
+                <Input
+                    type="search"
+                    aria-label="Buscar médico"
+                    placeholder="Buscar por nombre o apellido…"
+                    className="bg-white pl-9"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                />
+            </div>
+            {visibleDoctors.length === 0 && <p className="py-8 text-center text-slate-500">No se encontraron médicos</p>}
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {doctors.map((doctor) => (
+                {visibleDoctors.map((doctor) => (
                     <Card
                         key={doctor.id}
                         className="hover:shadow-md transition-shadow cursor-pointer hover:border-slate-400"
@@ -83,6 +105,10 @@ export function DoctorsGrid({ doctors, shifts }: DoctorsGridProps) {
                                 <div className="text-xs font-medium text-slate-700 bg-slate-100 px-2 py-1 rounded">
                                     {shifts.filter(s => s.doctor_id === doctor.id).length} guardias
                                 </div>
+                            </div>
+                            {/* The card itself opens the calendar */}
+                            <div onClick={(e) => e.stopPropagation()}>
+                                <DoctorProfileDialog doctor={doctor} />
                             </div>
                         </CardContent>
                     </Card>

@@ -9,6 +9,7 @@ export type Json =
 export type DoctorRole = "doctor" | "administrator" | "honorarios"
 export type ShiftStatus = "new" | "free" | "confirmed" | "rejected" | "free_pending"
 export type ShiftType = "assigned" | "free"
+export type AdmissionOrigin = "derivacion" | "consultorio"
 
 export interface Database {
   public: {
@@ -18,6 +19,8 @@ export interface Database {
           id: string
           email: string
           full_name: string
+          first_name: string | null
+          last_name: string | null
           phone_number: string | null
           role: DoctorRole
           rejected_count: number
@@ -28,6 +31,8 @@ export interface Database {
           id?: string
           email: string
           full_name: string
+          first_name?: string | null
+          last_name?: string | null
           phone_number?: string | null
           role: DoctorRole
           rejected_count?: number
@@ -38,6 +43,8 @@ export interface Database {
           id?: string
           email?: string
           full_name?: string
+          first_name?: string | null
+          last_name?: string | null
           phone_number?: string | null
           role?: DoctorRole
           rejected_count?: number
@@ -63,6 +70,7 @@ export interface Database {
           recurrence_id: string | null
           clock_in: string | null
           clock_out: string | null
+          closed_at: string | null
           clock_in_lat: number | null
           clock_in_lng: number | null
           clock_in_accuracy: number | null
@@ -92,6 +100,7 @@ export interface Database {
           recurrence_id?: string | null
           clock_in?: string | null
           clock_out?: string | null
+          closed_at?: string | null
           clock_in_lat?: number | null
           clock_in_lng?: number | null
           clock_in_accuracy?: number | null
@@ -121,6 +130,7 @@ export interface Database {
           recurrence_id?: string | null
           clock_in?: string | null
           clock_out?: string | null
+          closed_at?: string | null
           clock_in_lat?: number | null
           clock_in_lng?: number | null
           clock_in_accuracy?: number | null
@@ -288,6 +298,7 @@ export interface Database {
           doctor_id: string
           sender_id: string
           content: string
+          whatsapp_id: string | null
           is_read: boolean
           created_at: string
         }
@@ -296,6 +307,7 @@ export interface Database {
           doctor_id: string
           sender_id: string
           content: string
+          whatsapp_id?: string | null
           is_read?: boolean
           created_at?: string
         }
@@ -304,6 +316,7 @@ export interface Database {
           doctor_id?: string
           sender_id?: string
           content?: string
+          whatsapp_id?: string | null
           is_read?: boolean
           created_at?: string
         }
@@ -357,6 +370,104 @@ export interface Database {
         }
         Relationships: []
       }
+      push_subscriptions: {
+        Row: { endpoint: string; doctor_id: string; p256dh: string; auth: string }
+        Insert: { endpoint: string; doctor_id: string; p256dh: string; auth: string }
+        Update: { doctor_id?: string; p256dh?: string; auth?: string }
+        Relationships: []
+      }
+      shift_reminders: {
+        Row: { shift_id: string; doctor_id: string; kind: string; sent_at: string }
+        Insert: { shift_id: string; doctor_id: string; kind: string; sent_at?: string }
+        Update: { sent_at?: string }
+        Relationships: []
+      }
+      billing_values: {
+        Row: {
+          key: string
+          value: number | null
+          updated_at: string
+        }
+        Insert: {
+          key: string
+          value?: number | null
+          updated_at?: string
+        }
+        Update: {
+          value?: number | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      liquidations: {
+        Row: {
+          id: string
+          doctor_id: string
+          doctor_name: string
+          period_from: string
+          period_to: string
+          mode: "hours" | "admissions" | "both"
+          total: number
+          detail: Json
+          created_by_name: string
+          created_at: string
+          voided_at: string | null
+          voided_by_name: string | null
+        }
+        Insert: {
+          doctor_id: string
+          doctor_name: string
+          period_from: string
+          period_to: string
+          mode: "hours" | "admissions" | "both"
+          total: number
+          detail: Json
+          created_by_name: string
+        }
+        Update: {
+          voided_at?: string | null
+          voided_by_name?: string | null
+        }
+        Relationships: []
+      }
+      shift_admissions: {
+        Row: {
+          id: string
+          shift_id: string
+          doctor_id: string
+          patient_name: string
+          document_number: string
+          origin: AdmissionOrigin
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          shift_id: string
+          doctor_id: string
+          patient_name: string
+          document_number: string
+          origin: AdmissionOrigin
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          shift_id?: string
+          doctor_id?: string
+          patient_name?: string
+          document_number?: string
+          origin?: AdmissionOrigin
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shift_admissions_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "shifts"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
     }
     Views: {}
     Functions: {}
@@ -390,3 +501,12 @@ export type ChatMessageInsert = Database["public"]["Tables"]["chat_messages"]["I
 export type WorkLocation = Database["public"]["Tables"]["work_locations"]["Row"]
 export type WorkLocationInsert = Database["public"]["Tables"]["work_locations"]["Insert"]
 export type WorkLocationUpdate = Database["public"]["Tables"]["work_locations"]["Update"]
+
+export type BillingValue = Database["public"]["Tables"]["billing_values"]["Row"]
+
+export type ShiftAdmission = Database["public"]["Tables"]["shift_admissions"]["Row"]
+
+/** Everything but `detail`, which holds patient data and is only loaded to issue the PDF */
+export type LiquidationSummary = Omit<Database["public"]["Tables"]["liquidations"]["Row"], "detail">
+
+export type PushSubscriptionRow = Database["public"]["Tables"]["push_subscriptions"]["Row"]

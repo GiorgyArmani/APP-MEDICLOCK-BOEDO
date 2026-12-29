@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Calendar, Clock, MapPin, Edit, Trash2, UserCog, CheckCircle2, XCircle, Users, AlertCircle } from "lucide-react"
+import { ConfirmButton } from "@/components/confirm-button"
 import { SHIFT_TYPES } from "@/lib/constants/shift-types"
 import { EditShiftDialog } from "./edit-shift-dialog"
 import { ReassignShiftDialog } from "./reassign-shift-dialog"
@@ -84,7 +85,8 @@ export function AdminShiftCard({ shift, doctors, currentDoctor }: AdminShiftCard
             if (result.error) {
                 toast.error(`Error: ${errorMessage(result, geoError)}`)
             } else {
-                toast.success("Salida registrada exitosamente")
+                toast.success("Salida registrada. Carga tus internaciones y cierra la guardia.")
+                router.push("/admin/my-shifts#closing")
                 router.refresh()
             }
         })
@@ -245,8 +247,11 @@ export function AdminShiftCard({ shift, doctors, currentDoctor }: AdminShiftCard
                                         <CheckCircle2 className="h-4 w-4 mr-2" />
                                         Confirmar Mi Guardia
                                     </Button>
-                                    <Button
-                                        onClick={() => handleStatusUpdate("rejected")}
+                                    <ConfirmButton
+                                        title="¿Rechazar esta guardia?"
+                                        description="Quedará libre para cualquier médico."
+                                        confirmLabel="Rechazar"
+                                        onConfirm={() => handleStatusUpdate("rejected")}
                                         disabled={isPending}
                                         variant="destructive"
                                         size="sm"
@@ -254,7 +259,7 @@ export function AdminShiftCard({ shift, doctors, currentDoctor }: AdminShiftCard
                                     >
                                         <XCircle className="h-4 w-4 mr-2" />
                                         Rechazar
-                                    </Button>
+                                    </ConfirmButton>
                                 </div>
                             )}
 
@@ -272,14 +277,17 @@ export function AdminShiftCard({ shift, doctors, currentDoctor }: AdminShiftCard
                                     )}
 
                                     {shift.clock_in && !shift.clock_out && (
-                                        <Button
-                                            onClick={handleClockOut}
+                                        <ConfirmButton
+                                            title="¿Marcar la salida ahora?"
+                                            description="Se registrará la hora actual y no podrás modificarla."
+                                            confirmLabel="Marcar Salida"
+                                            onConfirm={handleClockOut}
                                             disabled={isPending}
                                             className="h-11 w-full rounded-xl font-semibold"
                                         >
                                             <Clock className="h-4 w-4 mr-2" />
                                             Marcar Salida (Check-Out)
-                                        </Button>
+                                        </ConfirmButton>
                                     )}
 
                                     <div className="pt-2">
@@ -310,14 +318,17 @@ export function AdminShiftCard({ shift, doctors, currentDoctor }: AdminShiftCard
                     {/* Accept Free Shift Action */}
                     {canAcceptFreeShift && (
                         <div className="mb-4 pt-4 border-t border-slate-100">
-                            <Button
-                                onClick={handleAcceptFreeShift}
+                            <ConfirmButton
+                                title="¿Tomar esta guardia?"
+                                description="Quedará confirmada a tu nombre."
+                                confirmLabel="Tomar guardia"
+                                onConfirm={handleAcceptFreeShift}
                                 disabled={isPending}
                                 className="h-11 w-full rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white"
                             >
                                 <CheckCircle2 className="h-4 w-4 mr-2" />
                                 Tomar Esta Guardia
-                            </Button>
+                            </ConfirmButton>
                         </div>
                     )}
 

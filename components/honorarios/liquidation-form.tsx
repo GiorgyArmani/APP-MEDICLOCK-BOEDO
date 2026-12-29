@@ -1,0 +1,425 @@
+"use client"
+
+import { useState, useTransition } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { reopenShift, saveLiquidation, type LiquidationData } from "@/lib/actions/liquidation"
+import type { Doctor } from "@/lib/supabase/types"
+import { ConfirmButton } from "@/components/confirm-button"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { SHIFT_TYPES } from "@/lib/constants/shift-types"
+import { ARG_TIMEZONE } from "@/lib/utils/date-utils"
+import { ADMISSION_ORIGIN_LABELS, generateLiquidationPDF, getPresentismo } from "@/lib/utils/export-utils"
+import {
+    ADMISSION_KEY,
+    calculateLiquidation,
+    formatDateOnly as formatDate,
+    formatMoney,
+    HOLIDAY_KEY,
+    holidayAmount,
+    hoursAmount,
+    leftEarly,
+    LIQUIDATION_MODE_LABELS,
+    losesFirstHour,
+    paidHours,
+    paysSameThing,
+    scheduledHours,
+    summarizeHours,
+    workedHours,
+    type LiquidationMode,
+} from "@/lib/utils/liquidation"
+import { AlertTriangle, Download, Plus, Trash2 } from "lucide-react"
+import { toast } from "sonner"
+
+const formatTime = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: ARG_TIMEZONE }) : "—"
+const shiftLabel = (category: string) => SHIFT_TYPES.find((st) => st.value === category)?.label ?? category
+
+interface LiquidationFormProps {
+    doctor: Doctor
+    from: string
+    to: string
+    data: LiquidationData
+}
+
+export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps) {
+    const { shifts, admissions, values, previous } = data
+    const router = useRouter()
+    const [isPending, startTransition] = useTransition()
+    const [mode, setMode] = useState<LiquidationMode>("both")
+    // Inputs stay as text so they can be empty while typing
+    const generalValue = (key: string) => values.find((v) => v.key === key)?.value?.toString() ?? ""
+    const [admissionRate, setAdmissionRate] = useState(generalValue(ADMISSION_KEY))
+    const [editedHours, setEditedHours] = useState<Record<string, string>>({})
+    const [editedRates, setEditedRates] = useState<Record<string, string>>({})
+    // Surcharge of the shifts marked as holiday
+    const [holidays, setHolidays] = useState<Record<string, string | undefined>>({})
+    const [extras, setExtras] = useState<{ concept: string; amount: string }[]>([])
+
+    const withHours = mode !== "admissions"
+    const withAdmissions = mode !== "hours"
+
+    const rows = shifts.map((shift) => {
+        const worked = workedHours(shift.clock_in, shift.clock_out)
+        const scheduled = scheduledHours(shift.shift_hours)
+        const value = editedHours[shift.id] ?? String(paidHours(shift))
+        const warnings = [
+            !shift.clock_in ? "Sin entrada" : !shift.clock_out ? "Sin salida" : null,
+            scheduled !== null && worked > scheduled + 1 ? "Salida tardía: no suma horas" : null,
+            losesFirstHour(shift) ? "Más de 35 min tarde: se descuenta la hora" : null,
+            leftEarly(shift) ? "Salió antes: solo horas completas" : null,
+        ].filter(Boolean)
+        const rateValue = editedRates[shift.id] ?? generalValue(shift.shift_category)
+        const holiday = holidays[shift.id]
+        return {
+            shift,
+            label: shiftLabel(shift.shift_category),
+            value,
+            hours: Number(value),
+            rateValue,
+            rate: Number(rateValue),
+            holiday,
+            holidayPercent: Number(holiday ?? 0),
+            warnings,
+        }
+    })
+    const openShifts = shifts.filter((s) => !s.closed_at).length
+
+    const parsedExtras = extras.map((e) => ({ concept: e.concept.trim(), amount: Number(e.amount) }))
+    const result = calculateLiquidation({
+        mode,
+        shifts: rows,
+        admissionCount: admissions.length,
+        admissionRate: Number(admissionRate),
+        extras: parsedExtras,
+    })
+
+    // Past periods should be paid with the values of that moment, not with the ones after a raise
+    const valuesChangedLater = values.some((v) => new Date(v.updated_at).toLocaleDateString("en-CA", { timeZone: ARG_TIMEZONE }) > to)
+
+    const handleReopen = (shiftId: string) =>
+        startTransition(async () => {
+            const reopened = await reopenShift(shiftId)
+            if (reopened.error) {
+                toast.error(`Error: ${reopened.error}`)
+                return
+            }
+            toast.success("Guardia reabierta: el médico puede corregir sus internaciones")
+            router.refresh()
+        })
+
+    const repeated = previous.filter((p) => paysSameThing(p.mode, mode))
+
+    const handleSave = () =>
+        startTransition(async () => {
+            const saved = await saveLiquidation({
+                doctorId: doctor.id,
+                from,
+                to,
+                mode,
+                admissionRate: Number(admissionRate),
+                // An empty input is NaN, not 0, so the server rejects it
+                hours: Object.fromEntries(rows.map((r) => [r.shift.id, {
+                    hours: r.value === "" ? NaN : r.hours,
+                    rate: r.rate,
+                    holidayPercent: r.holiday === "" ? NaN : r.holidayPercent,
+                }])),
+                extras: parsedExtras,
+                expectedTotal: result.total,
+                allowRepeated: repeated.length > 0,
+            })
+            if ("error" in saved) {
+                toast.error(saved.error)
+                return
+            }
+            toast.success("Liquidación guardada")
+            router.refresh()
+            try {
+                await generateLiquidationPDF(saved.detail, saved.createdAt)
+            } catch (error) {
+                console.error("Error generating liquidation PDF:", error)
+                toast.error("Se guardó, pero falló el PDF. Descárgalo desde el Historial.")
+            }
+        })
+
+    const updateExtra = (index: number, change: Partial<{ concept: string; amount: string }>) =>
+        setExtras(extras.map((e, i) => (i === index ? { ...e, ...change } : e)))
+
+    return (
+        <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
+            <div className="min-w-0 space-y-6">
+                <Tabs value={mode} onValueChange={(v) => setMode(v as LiquidationMode)}>
+                    <TabsList className="grid w-full max-w-lg grid-cols-3">
+                        <TabsTrigger value="both">Ambas</TabsTrigger>
+                        <TabsTrigger value="hours">Horas</TabsTrigger>
+                        <TabsTrigger value="admissions">Internaciones</TabsTrigger>
+                    </TabsList>
+                </Tabs>
+
+                {repeated.length > 0 && (
+                    <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                        <p className="font-semibold">Este período ya tiene una liquidación</p>
+                        <ul className="mt-1">
+                            {repeated.map((p) => (
+                                <li key={p.id}>
+                                    {formatDate(p.period_from)} – {formatDate(p.period_to)} · {LIQUIDATION_MODE_LABELS[p.mode]} · {formatMoney(p.total)} · {p.created_by_name}
+                                </li>
+                            ))}
+                        </ul>
+                        <Link href={`/honorarios/history?from=${from}&to=${to}`} className="mt-1 inline-block font-semibold underline">Ver en el historial</Link>
+                    </div>
+                )}
+
+                {openShifts > 0 && (
+                    <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                        {openShifts === 1 ? "1 guardia sin cerrar" : `${openShifts} guardias sin cerrar`}: el médico todavía puede cambiar sus internaciones.
+                    </p>
+                )}
+
+                {valuesChangedLater && (
+                    <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                        Los valores generales se cambiaron después de este período. Si hubo un aumento, revisa los valores antes de guardar.
+                    </p>
+                )}
+
+                {withHours && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Horas cumplidas</CardTitle>
+                            <CardDescription>Se pagan horas completas del turno, sin extras. Con más de 35 minutos de tardanza no se paga la hora en que llegó tarde. Puedes cambiar las horas y el valor de cada guardia, y marcar las que fueron en feriado.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            {rows.length === 0 ? (
+                                <p className="py-6 text-center text-slate-500">No hay guardias confirmadas en este período</p>
+                            ) : (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Fecha</TableHead>
+                                            <TableHead>Guardia</TableHead>
+                                            <TableHead className="text-right">Horas</TableHead>
+                                            <TableHead className="text-right">Valor hora</TableHead>
+                                            <TableHead>Feriado</TableHead>
+                                            <TableHead className="text-right">Importe</TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {rows.map((row) => {
+                                            const { shift, label, value, rateValue, holiday, warnings } = row
+                                            const presentismo = getPresentismo(shift)
+                                            const name = `${formatDate(shift.shift_date)}, ${label}`
+                                            const notes = [...warnings, ...(presentismo.startsWith("Tardanza") ? [presentismo] : [])]
+                                            return (
+                                                <TableRow key={shift.id}>
+                                                    <TableCell className="tabular-nums">
+                                                        <p>{formatDate(shift.shift_date)}</p>
+                                                        <p className="text-xs text-slate-500">{formatTime(shift.clock_in)} – {formatTime(shift.clock_out)}</p>
+                                                    </TableCell>
+                                                    <TableCell className="whitespace-normal">
+                                                        <p className="font-medium text-slate-900">{label}</p>
+                                                        {notes.length > 0 && <p className="text-xs font-medium text-amber-700">{notes.join(" · ")}</p>}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        <Input
+                                                            type="number"
+                                                            min="0"
+                                                            step="0.01"
+                                                            inputMode="decimal"
+                                                            aria-label={`Horas del ${name}`}
+                                                            className="ml-auto w-16 px-2 text-right tabular-nums [&::-webkit-inner-spin-button]:appearance-none"
+                                                            value={value}
+                                                            onChange={(e) => setEditedHours({ ...editedHours, [shift.id]: e.target.value })}
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        <Input
+                                                            type="number"
+                                                            min="0"
+                                                            step="0.01"
+                                                            inputMode="decimal"
+                                                            aria-label={`Valor hora del ${name}`}
+                                                            placeholder="Falta"
+                                                            className="ml-auto w-24 px-2 text-right tabular-nums"
+                                                            value={rateValue}
+                                                            onChange={(e) => setEditedRates({ ...editedRates, [shift.id]: e.target.value })}
+                                                        />
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        <div className="flex h-9 items-center gap-1.5">
+                                                            <Checkbox
+                                                                aria-label={`Feriado: ${name}`}
+                                                                checked={holiday !== undefined}
+                                                                onCheckedChange={(checked) => setHolidays({ ...holidays, [shift.id]: checked ? generalValue(HOLIDAY_KEY) : undefined })}
+                                                            />
+                                                            {holiday !== undefined && (
+                                                                <>
+                                                                    <Input
+                                                                        type="number"
+                                                                        min="0"
+                                                                        step="0.01"
+                                                                        inputMode="decimal"
+                                                                        aria-label={`Porcentaje de feriado: ${name}`}
+                                                                        className="w-14 px-2 text-right tabular-nums [&::-webkit-inner-spin-button]:appearance-none"
+                                                                        value={holiday}
+                                                                        onChange={(e) => setHolidays({ ...holidays, [shift.id]: e.target.value })}
+                                                                    />
+                                                                    %
+                                                                </>
+                                                            )}
+                                                        </div>
+                                                    </TableCell>
+                                                    <TableCell className="text-right font-medium tabular-nums">{formatMoney(hoursAmount(row) + holidayAmount(row))}</TableCell>
+                                                </TableRow>
+                                            )
+                                        })}
+                                    </TableBody>
+                                </Table>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
+
+                {withAdmissions && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Internaciones ({admissions.length})</CardTitle>
+                            <CardDescription>Registradas por el médico al cerrar cada guardia.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            {admissions.length === 0 ? (
+                                <p className="py-6 text-center text-slate-500">No hay internaciones registradas en este período</p>
+                            ) : (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Fecha</TableHead>
+                                            <TableHead>Paciente</TableHead>
+                                            <TableHead>Documento</TableHead>
+                                            <TableHead>Origen</TableHead>
+                                            <TableHead><span className="sr-only">Acciones</span></TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {admissions.map((a) => (
+                                            <TableRow key={a.id}>
+                                                <TableCell className="tabular-nums">{formatDate(a.shifts.shift_date)}</TableCell>
+                                                <TableCell className="font-medium text-slate-900">{a.patient_name}</TableCell>
+                                                <TableCell className="tabular-nums">{a.document_number}</TableCell>
+                                                <TableCell>{ADMISSION_ORIGIN_LABELS[a.origin]}</TableCell>
+                                                <TableCell className="text-right">
+                                                    {shifts.some((s) => s.id === a.shift_id && s.closed_at) && (
+                                                        <ConfirmButton
+                                                            title="¿Reabrir esta guardia?"
+                                                            description="El médico podrá corregir las internaciones y deberá cerrarla de nuevo."
+                                                            confirmLabel="Reabrir"
+                                                            onConfirm={() => handleReopen(a.shift_id)}
+                                                            disabled={isPending}
+                                                            variant="ghost"
+                                                            size="sm"
+                                                        >
+                                                            Reabrir guardia
+                                                        </ConfirmButton>
+                                                    )}
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Adicionales y descuentos</CardTitle>
+                        <CardDescription>Agrega cualquier otro concepto. Usa un monto negativo para descontar.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                        {extras.map((extra, i) => (
+                            <div key={i} className="flex gap-2">
+                                <Input aria-label={`Concepto ${i + 1}`} placeholder="Concepto" value={extra.concept} onChange={(e) => updateExtra(i, { concept: e.target.value })} />
+                                <Input aria-label={`Monto ${i + 1}`} placeholder="Monto" type="number" step="0.01" className="w-36 text-right tabular-nums" value={extra.amount} onChange={(e) => updateExtra(i, { amount: e.target.value })} />
+                                <Button type="button" variant="ghost" size="icon" aria-label={`Quitar concepto ${i + 1}`} onClick={() => setExtras(extras.filter((_, j) => j !== i))}>
+                                    <Trash2 className="h-4 w-4 text-red-600" aria-hidden />
+                                </Button>
+                            </div>
+                        ))}
+                        <Button type="button" variant="outline" size="sm" onClick={() => setExtras([...extras, { concept: "", amount: "" }])}>
+                            <Plus className="h-4 w-4" aria-hidden />
+                            Agregar concepto
+                        </Button>
+                    </CardContent>
+                </Card>
+            </div>
+
+            <Card className="lg:sticky lg:top-20">
+                <CardHeader>
+                    <CardTitle>{doctor.full_name}</CardTitle>
+                    <CardDescription>{formatDate(from)} – {formatDate(to)}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {withHours && (
+                        <p className="text-sm text-slate-600">
+                            Cada guardia usa el valor de su turno y sector. <Link href="/honorarios/values" className="font-semibold text-primary underline">Ver valores</Link>
+                        </p>
+                    )}
+                    {withAdmissions && (
+                        <div className="space-y-1.5">
+                            <Label htmlFor="rate-admission">Valor por internación ($)</Label>
+                            <Input id="rate-admission" type="number" min="0" step="0.01" inputMode="decimal" className="tabular-nums" value={admissionRate} onChange={(e) => setAdmissionRate(e.target.value)} />
+                        </div>
+                    )}
+                    <dl className="space-y-2 border-t border-slate-200 pt-4 text-sm">
+                        {withHours && summarizeHours(rows).map((l) => (
+                            <div key={`${l.concept}-${l.rate}`} className="flex justify-between gap-3">
+                                <dt className="text-slate-600">
+                                    {l.concept}
+                                    {l.rate !== null && <span className="block text-xs">{l.hours.toLocaleString("es-AR")} h × {formatMoney(l.rate)}</span>}
+                                </dt>
+                                <dd className="font-semibold tabular-nums">{formatMoney(l.amount)}</dd>
+                            </div>
+                        ))}
+                        {withAdmissions && (
+                            <div className="flex justify-between gap-3">
+                                <dt className="text-slate-600">{result.admissionCount} {result.admissionCount === 1 ? "internación" : "internaciones"}</dt>
+                                <dd className="font-semibold tabular-nums">{formatMoney(result.admissionsAmount)}</dd>
+                            </div>
+                        )}
+                        {extras.length > 0 && (
+                            <div className="flex justify-between gap-3">
+                                <dt className="text-slate-600">Adicionales y descuentos</dt>
+                                <dd className="font-semibold tabular-nums">{formatMoney(result.extrasAmount)}</dd>
+                            </div>
+                        )}
+                        <div className="flex items-baseline justify-between gap-3 border-t border-slate-200 pt-3">
+                            <dt className="font-semibold text-slate-900">Total</dt>
+                            <dd className="text-2xl font-extrabold tracking-tight tabular-nums text-slate-900">{formatMoney(result.total)}</dd>
+                        </div>
+                    </dl>
+
+                    <ConfirmButton
+                        title={repeated.length > 0 ? "¿Liquidar de nuevo este período?" : "¿Guardar esta liquidación?"}
+                        description={`${doctor.full_name} · ${formatDate(from)} – ${formatDate(to)} · ${formatMoney(result.total)}.${repeated.length > 0 ? " Ya existe otra liquidación con días de este período: podrías pagar dos veces lo mismo." : ""}`}
+                        confirmLabel={repeated.length > 0 ? "Liquidar igual" : "Guardar"}
+                        onConfirm={handleSave}
+                        disabled={isPending}
+                        variant={repeated.length > 0 ? "destructive" : "default"}
+                        className="h-11 w-full rounded-xl"
+                    >
+                        <Download className="h-4 w-4" aria-hidden />
+                        {isPending ? "Guardando…" : "Guardar y descargar PDF"}
+                    </ConfirmButton>
+                </CardContent>
+            </Card>
+        </div>
+    )
+}

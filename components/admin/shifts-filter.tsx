@@ -1,6 +1,7 @@
 "use client"
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { DoctorCombobox } from "@/components/doctor-combobox"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -73,19 +74,13 @@ export function ShiftsFilter({
                     <User className="w-3 h-3 text-slate-400" />
                     Médico
                 </label>
-                <Select value={filterDoctorId} onValueChange={setFilterDoctorId}>
-                    <SelectTrigger className="w-[180px] bg-white border-slate-200">
-                        <SelectValue placeholder="Todos los médicos" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">Todos los médicos</SelectItem>
-                        {doctors.map((doctor) => (
-                            <SelectItem key={doctor.id} value={doctor.id}>
-                                {doctor.full_name}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                <DoctorCombobox
+                    doctors={doctors}
+                    value={filterDoctorId}
+                    onChange={setFilterDoctorId}
+                    allLabel="Todos los médicos"
+                    className="h-10 w-[220px]"
+                />
             </div>
 
             <div className="space-y-2">

@@ -19,15 +19,16 @@ export function SignupForm() {
 
     const email = formData.get("email") as string
     const password = formData.get("password") as string
-    const fullName = formData.get("fullName") as string
+    const firstName = formData.get("firstName") as string
+    const lastName = formData.get("lastName") as string
     const phoneNumber = formData.get("phoneNumber") as string
 
     const result = await signUp({
       email,
       password,
-      fullName,
+      firstName,
+      lastName,
       phoneNumber,
-      role: "doctor",
     })
 
     if (result?.error) {
@@ -39,15 +40,15 @@ export function SignupForm() {
 
   return (
     <form action={onSubmit} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="fullName">{t("signup.fullName")}</Label>
-        <Input
-          id="fullName"
-          name="fullName"
-          placeholder={t("signup.fullNamePlaceholder")}
-          required
-          disabled={isLoading}
-        />
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-2">
+          <Label htmlFor="firstName">{t("common.firstName")}</Label>
+          <Input id="firstName" name="firstName" placeholder={t("signup.firstNamePlaceholder")} required disabled={isLoading} />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="lastName">{t("common.lastName")}</Label>
+          <Input id="lastName" name="lastName" placeholder={t("signup.lastNamePlaceholder")} required disabled={isLoading} />
+        </div>
       </div>
 
       <div className="space-y-2">

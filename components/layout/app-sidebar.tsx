@@ -6,12 +6,16 @@ import { usePathname } from "next/navigation"
 import { signOut } from "@/lib/actions/auth"
 import type { Doctor } from "@/lib/supabase/types"
 import {
+    Calculator,
+    CircleDollarSign,
     Calendar,
     CalendarClock,
     ChevronsLeft,
     ChevronsRight,
+    ClipboardCheck,
     Clock,
     FileText,
+    History,
     LayoutDashboard,
     LogOut,
     MapPin,
@@ -49,6 +53,10 @@ export function AppSidebar({ doctor }: AppSidebarProps) {
         : isHonorarios
             ? [
                 { href: "/honorarios", label: t("nav.dashboard"), icon: LayoutDashboard },
+                { href: "/honorarios/liquidation", label: t("nav.liquidation"), icon: Calculator },
+                { href: "/honorarios/history", label: t("nav.history"), icon: History },
+                { href: "/honorarios/values", label: t("nav.values"), icon: CircleDollarSign },
+                { href: "/honorarios/doctors", label: t("nav.doctors"), icon: Users },
                 { href: "/honorarios/calendar", label: t("nav.calendar"), icon: Calendar },
                 { href: "/honorarios/reports", label: t("nav.reports"), icon: FileText },
             ]
@@ -56,6 +64,7 @@ export function AppSidebar({ doctor }: AppSidebarProps) {
                 { href: "/dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
                 { href: "/dashboard/calendar", label: t("nav.calendar"), icon: Calendar },
                 { href: "/dashboard/shifts", label: t("nav.shifts"), icon: Stethoscope },
+                { href: "/dashboard/closing", label: t("nav.closing"), icon: ClipboardCheck },
                 { href: "/dashboard/availability", label: t("nav.availability"), icon: CalendarClock },
                 { href: "/dashboard/messages", label: t("nav.messages"), icon: MessageSquare },
             ]

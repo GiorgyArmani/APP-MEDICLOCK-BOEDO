@@ -3,16 +3,21 @@
 import { getSupabaseServerClient, getSupabaseAdminClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
-import type { DoctorRole } from "@/lib/supabase/types"
+import { doctorNameFields } from "@/lib/utils/names"
+import { toWhatsAppNumber } from "@/lib/utils/phone"
 import { sendPasswordRecoveryEmail, sendWelcomeEmail } from "@/lib/notifications/email"
 
 export async function signUp(formData: {
   email: string
   password: string
-  fullName: string
+  firstName: string
+  lastName: string
   phoneNumber: string
-  role: DoctorRole
 }) {
+  const name = doctorNameFields(formData.firstName, formData.lastName)
+  if (!name) return { error: "Ingresa nombre y apellido" }
+  if (!toWhatsAppNumber(formData.phoneNumber)) return { error: "El teléfono no es válido. Ejemplo: +54 9 11 1234-5678" }
+
   const adminSupabase = await getSupabaseAdminClient()
   const supabase = await getSupabaseServerClient()
 
@@ -22,7 +27,7 @@ export async function signUp(formData: {
     password: formData.password,
     email_confirm: true, // Auto-confirm the user
     user_metadata: {
-      full_name: formData.fullName,
+      full_name: name.full_name,
     },
   })
 
@@ -39,9 +44,9 @@ export async function signUp(formData: {
   const { error: profileError } = await adminSupabase.from("doctors").insert({
     id: authData.user.id,
     email: formData.email,
-    full_name: formData.fullName,
+    ...name,
     phone_number: formData.phoneNumber,
-    role: formData.role,
+    role: "doctor", // Public signup: other roles are only granted by an administrator
   })
 
   if (profileError) {
@@ -63,10 +68,47 @@ export async function signUp(formData: {
   }
 
   // 4. Send custom welcome email
-  await sendWelcomeEmail(formData.email, formData.fullName, formData.role)
+  await sendWelcomeEmail(formData.email, name.full_name, "doctor")
 
   revalidatePath("/", "layout")
   redirect("/dashboard")
+}
+
+/** Only administrators can create billing accounts: that role sees patient data and rates. */
+export async function createHonorariosAccount(input: { firstName: string; lastName: string; email: string }) {
+  const requester = await getCurrentDoctor()
+  if (requester?.role !== "administrator") return { error: "No autorizado" }
+
+  const name = doctorNameFields(input.firstName, input.lastName)
+  if (!name) return { error: "Ingresa nombre y apellido" }
+  const email = input.email.trim().toLowerCase()
+
+  const adminSupabase = await getSupabaseAdminClient()
+  const { data, error: authError } = await adminSupabase.auth.admin.createUser({
+    email,
+    email_confirm: true,
+    user_metadata: { full_name: name.full_name },
+  })
+  if (authError) {
+    console.error("Error creating honorarios user:", authError)
+    return { error: authError.message }
+  }
+
+  const { error: profileError } = await adminSupabase
+    .from("doctors")
+    .insert({ id: data.user.id, email, ...name, role: "honorarios" })
+  if (profileError) {
+    console.error("Error creating honorarios profile:", profileError)
+    // Otherwise the email stays taken and the account cannot be created again
+    await adminSupabase.auth.admin.deleteUser(data.user.id)
+    return { error: profileError.message }
+  }
+
+  revalidatePath("/admin/doctors")
+
+  // The person sets their own password from the emailed link
+  const emailResult = await forgotPassword(email)
+  return { success: true, emailSent: !emailResult.error }
 }
 
 export async function signIn(email: string, password: string) {

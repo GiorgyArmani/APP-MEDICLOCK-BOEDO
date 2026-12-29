@@ -483,8 +483,8 @@ function Roles() {
       lead: "landing.roles.honorariosLead",
       features: ["landing.roles.honorariosF1", "landing.roles.honorariosF2", "landing.roles.honorariosF3", "landing.roles.honorariosF4"],
       cta: "landing.roles.honorariosCta",
-      href: "/signup/honorarios",
-      external: false,
+      href: CONTACT_URL,
+      external: true,
       icon: Receipt,
     },
   ] as const

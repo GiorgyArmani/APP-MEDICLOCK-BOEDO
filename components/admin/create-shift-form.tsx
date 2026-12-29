@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { createShift } from "@/lib/actions/shifts"
 import { SHIFT_TYPES } from "@/lib/constants/shift-types"
 import type { Doctor } from "@/lib/supabase/types"
+import { DoctorCombobox } from "@/components/doctor-combobox"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -40,6 +41,11 @@ export function CreateShiftForm({ doctors, onSuccess }: CreateShiftFormProps) {
     const shiftInfo = SHIFT_TYPES.find((st) => st.value === selectedShiftCategory)
     if (!shiftInfo) {
       toast.error("Selecciona un tipo de guardia válido")
+      return
+    }
+
+    if (shiftType === "assigned" && !selectedDoctor) {
+      toast.error("Selecciona un médico")
       return
     }
 
@@ -110,18 +116,7 @@ export function CreateShiftForm({ doctors, onSuccess }: CreateShiftFormProps) {
       {shiftType === "assigned" && (
         <div className="space-y-2">
           <Label htmlFor="doctor">Médico Asignado *</Label>
-          <Select value={selectedDoctor} onValueChange={setSelectedDoctor} required>
-            <SelectTrigger id="doctor">
-              <SelectValue placeholder="Selecciona un médico" />
-            </SelectTrigger>
-            <SelectContent>
-              {doctors.map((doctor) => (
-                <SelectItem key={doctor.id} value={doctor.id}>
-                  {doctor.full_name} - {doctor.role}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <DoctorCombobox id="doctor" doctors={doctors} value={selectedDoctor} onChange={setSelectedDoctor} />
         </div>
       )}
 

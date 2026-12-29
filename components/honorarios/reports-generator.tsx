@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import type { Shift, Doctor } from "@/lib/supabase/types"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { DoctorCombobox } from "@/components/doctor-combobox"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -260,28 +261,13 @@ export function ReportsGenerator({ shifts, doctors }: ReportsGeneratorProps) {
                     <Label htmlFor="doctor-select" className="text-sm font-semibold text-slate-700">
                         Médico
                     </Label>
-                    <Select value={selectedDoctorId} onValueChange={setSelectedDoctorId}>
-                        <SelectTrigger id="doctor-select" className={cn(doctors.length === 0 && "border-red-300 bg-red-50")}>
-                            <SelectValue placeholder={doctors.length === 0 ? "No se encontraron médicos" : "Seleccionar médico"} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {doctors.length === 0 ? (
-                                <SelectItem value="none" disabled>No hay médicos disponibles</SelectItem>
-                            ) : (
-                                <>
-                                    <SelectItem value="all">Todos los médicos</SelectItem>
-                                    {doctors
-                                        .filter((d) => d.role !== "honorarios")
-                                        .sort((a, b) => a.full_name.localeCompare(b.full_name))
-                                        .map((doctor) => (
-                                            <SelectItem key={doctor.id} value={doctor.id}>
-                                                {doctor.full_name}
-                                            </SelectItem>
-                                        ))}
-                                </>
-                            )}
-                        </SelectContent>
-                    </Select>
+                    <DoctorCombobox
+                        id="doctor-select"
+                        doctors={doctors.filter((d) => d.role !== "honorarios")}
+                        value={selectedDoctorId}
+                        onChange={setSelectedDoctorId}
+                        allLabel="Todos los médicos"
+                    />
                     {doctors.length === 0 && (
                         <p className="text-xs text-red-500 font-medium">No se cargaron médicos. Verifica los permisos de acceso.</p>
                     )}

@@ -1,4 +1,5 @@
-import type { Shift, Doctor } from "@/lib/supabase/types"
+import type { AdmissionOrigin, Shift, Doctor } from "@/lib/supabase/types"
+import { formatMoney, holidayAmount, hoursAmount, paidHours, summarizeHours, type calculateLiquidation, type ExtraItem, type LiquidationMode, type PaidHours } from "./liquidation"
 import { parseShiftDateTime, parseUTCDate, ARG_TIMEZONE } from "./date-utils"
 
 export interface ShiftExportData {
@@ -216,13 +217,8 @@ export function generateMonthlySummary(
         if (presentismo === "Tardanza") summary.tardanzas++
         if (presentismo === "Tardanza Severa") summary.tardanzasSeveras++
 
-        // Calculate hours if clock in/out are available
-        if (shift.clock_in && shift.clock_out) {
-            const clockIn = new Date(shift.clock_in)
-            const clockOut = new Date(shift.clock_out)
-            const hours = (clockOut.getTime() - clockIn.getTime()) / (1000 * 60 * 60)
-            summary.totalHours += hours
-        }
+        // Same hours as the liquidation
+        summary.totalHours += paidHours(shift)
 
         summary.shifts.push({
             doctorName: doctor.full_name,
@@ -464,6 +460,116 @@ export async function generateMonthlySummaryPDF(summaries: DoctorMonthlySummary[
     }
 
     doc.save(`${title.replace(/\s+/g, "_")}.pdf`)
+}
+
+export const ADMISSION_ORIGIN_LABELS: Record<AdmissionOrigin, string> = {
+    derivacion: "Derivación",
+    consultorio: "Consultorio",
+}
+
+/** Stored as liquidations.detail: keep old fields readable when changing it */
+export interface LiquidationPDFData {
+    doctorName: string
+    period: string
+    mode: LiquidationMode
+    admissionRate: number
+    shifts: ({ date: string; label: string; clockIn: string; clockOut: string; edited: boolean } & PaidHours)[]
+    admissions: { date: string; patient: string; document: string; origin: string }[]
+    extras: ExtraItem[]
+    result: ReturnType<typeof calculateLiquidation>
+}
+
+/**
+ * Generates the PDF of one doctor's liquidation: amounts first, then the detail that backs them
+ */
+export async function generateLiquidationPDF(data: LiquidationPDFData, issuedAt: string, voided = false) {
+    const { jsPDF } = await import("jspdf")
+    const autoTable = (await import("jspdf-autotable")).default
+    const { result } = data
+    const logoBase64 = await getBase64ImageFromURL("/logo.png").catch(() => "")
+
+    const doc = new jsPDF()
+    if (logoBase64) {
+        try {
+            doc.addImage(logoBase64, "PNG", 176, 10, 20, 20)
+        } catch (e) {
+            console.error("Error adding logo to PDF:", e)
+        }
+    }
+
+    doc.setFontSize(20)
+    doc.setTextColor(30, 41, 59)
+    doc.text(voided ? "Liquidación de Honorarios (ANULADA)" : "Liquidación de Honorarios", 14, 20)
+    doc.setFontSize(13)
+    doc.text(data.doctorName, 14, 28)
+    doc.setFontSize(10)
+    doc.setTextColor(100, 116, 139)
+    const issueDate = new Date(issuedAt).toLocaleDateString("es-AR", { timeZone: ARG_TIMEZONE })
+    doc.text(`Período: ${data.period}  ·  Fecha de liquidación: ${issueDate}`, 14, 35)
+
+    const summary: string[][] = []
+    if (data.mode !== "admissions") {
+        summarizeHours(data.shifts).forEach((l) =>
+            summary.push([l.concept, `${l.hours.toLocaleString("es-AR")} h`, l.rate === null ? "" : formatMoney(l.rate), formatMoney(l.amount)]),
+        )
+    }
+    if (data.mode !== "hours") {
+        summary.push(["Internaciones", String(result.admissionCount), formatMoney(data.admissionRate), formatMoney(result.admissionsAmount)])
+    }
+    data.extras.forEach((e) => summary.push([e.concept, "", "", formatMoney(e.amount)]))
+
+    const right = { halign: "right" as const }
+    autoTable(doc, {
+        startY: 42,
+        head: [["Concepto", "Cantidad", "Valor", "Importe"]],
+        body: summary,
+        foot: [["TOTAL", "", "", formatMoney(result.total)]],
+        styles: { fontSize: 10, cellPadding: 3 },
+        headStyles: { fillColor: [37, 99, 235], textColor: 255 },
+        footStyles: { fillColor: [203, 213, 225], textColor: [15, 23, 42], fontStyle: "bold" },
+        columnStyles: { 1: right, 2: right, 3: right },
+        didParseCell: ({ section, column, cell }) => {
+            if (section !== "body" && column.index > 0) cell.styles.halign = "right"
+        },
+    })
+
+    // Detail tables follow each other; autotable leaves the last position on the document
+    const nextY = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 10
+    const detail = (title: string, head: string[], body: string[][]) =>
+        autoTable(doc, {
+            startY: nextY(),
+            head: [[{ content: title, colSpan: head.length, styles: { fillColor: [255, 255, 255], textColor: [30, 41, 59], fontSize: 11 } }], head],
+            body,
+            styles: { fontSize: 8, cellPadding: 2 },
+            headStyles: { fillColor: [59, 130, 246], textColor: 255 },
+            alternateRowStyles: { fillColor: [248, 250, 252] },
+        })
+
+    if (data.mode !== "admissions" && data.shifts.length > 0) {
+        detail(
+            "Detalle de guardias",
+            ["Fecha", "Guardia", "Entrada", "Salida", "Horas", "Valor hora", "Feriado", "Importe"],
+            data.shifts.map((s) => [
+                s.date, s.label, s.clockIn, s.clockOut,
+                s.hours.toLocaleString("es-AR") + (s.edited ? " *" : ""), formatMoney(s.rate),
+                s.holidayPercent > 0 ? `+${s.holidayPercent.toLocaleString("es-AR")}%` : "", formatMoney(hoursAmount(s) + holidayAmount(s)),
+            ]),
+        )
+        if (data.shifts.some((s) => s.edited)) {
+            doc.setFontSize(8)
+            doc.setTextColor(100, 116, 139)
+            doc.text("* Horas corregidas manualmente al liquidar", 14, nextY() - 5)
+        }
+    }
+    if (data.mode !== "hours" && data.admissions.length > 0) {
+        detail(
+            "Detalle de internaciones",
+            ["Fecha", "Paciente", "Documento", "Origen"],
+            data.admissions.map((a) => [a.date, a.patient, a.document, a.origin]),
+        )
+    }
+
+    doc.save(`Liquidacion_${data.doctorName}_${data.period}.pdf`.replace(/[\s/–]+/g, "_"))
 }
 
 // Helper functions

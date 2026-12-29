@@ -1,31 +1,27 @@
 import { NextResponse } from "next/server"
-import { getSupabaseServerClient } from "@/lib/supabase/server"
+import { getAssignedShiftsByDoctor, isCronRequest } from "@/lib/cron"
 import { sendMonthlyScheduleEmail } from "@/lib/notifications/email"
-import { addMonths, startOfMonth, endOfMonth, format, subDays, isSameDay } from "date-fns"
+import { SHIFT_TYPES } from "@/lib/constants/shift-types"
+import { getArgentinaTodayString } from "@/lib/utils/date-utils"
+import { addMonths, startOfMonth, endOfMonth, format, parseISO, subDays, isSameDay } from "date-fns"
 import { es } from "date-fns/locale"
 
 // Force dynamic to ensure we get fresh date
 export const dynamic = 'force-dynamic'
 
+/** Emails each doctor the report of next month's shifts, 7 days before it starts. */
 export async function GET(request: Request) {
     try {
-        // 1. Authorization check
-        const authHeader = request.headers.get("authorization")
-        if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+        if (!isCronRequest(request)) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
         }
 
-        const today = new Date()
-        const nextMonthDate = addMonths(today, 1)
-        const startOfNextMonth = startOfMonth(nextMonthDate)
-
-        // 2. Check if today is exactly 7 days before next month
-        // We want to send this email ONLY on that specific day
+        const today = parseISO(getArgentinaTodayString())
+        const startOfNextMonth = startOfMonth(addMonths(today, 1))
         const triggerDate = subDays(startOfNextMonth, 7)
 
         // Safe check: allow manual override via query param ?force=true
-        const url = new URL(request.url)
-        const force = url.searchParams.get("force") === "true"
+        const force = new URL(request.url).searchParams.get("force") === "true"
 
         if (!isSameDay(today, triggerDate) && !force) {
             return NextResponse.json({
@@ -35,85 +31,37 @@ export async function GET(request: Request) {
             })
         }
 
-        console.log("[Cron] Starting monthly schedule emails...")
-
-        const supabase = await getSupabaseServerClient()
-        const endOfNextMonth = endOfMonth(nextMonthDate)
-
-        const startStr = format(startOfNextMonth, "yyyy-MM-dd")
-        const endStr = format(endOfNextMonth, "yyyy-MM-dd")
-        const monthName = format(nextMonthDate, "MMMM", { locale: es })
-
-        // Capitalize month name
+        const doctors = await getAssignedShiftsByDoctor(
+            format(startOfNextMonth, "yyyy-MM-dd"),
+            format(endOfMonth(startOfNextMonth), "yyyy-MM-dd")
+        )
+        const monthName = format(startOfNextMonth, "MMMM", { locale: es })
         const formattedMonth = monthName.charAt(0).toUpperCase() + monthName.slice(1)
 
-        // 3. Get all confirmed shifts for next month
-        const { data: shifts, error } = await supabase
-            .from("shifts")
-            .select(`
-        *,
-        doctors (
-          full_name,
-          email
-        )
-      `)
-            .eq("status", "confirmed")
-            .gte("shift_date", startStr)
-            .lte("shift_date", endStr)
-            .order("shift_date", { ascending: true })
-
-        if (error) {
-            console.error("[Cron] Error fetching shifts:", error)
-            return NextResponse.json({ error: error.message }, { status: 500 })
-        }
-
-        if (!shifts || shifts.length === 0) {
-            return NextResponse.json({ message: "No confirmed shifts found for next month" })
-        }
-
-        // 4. Group by doctor
-        const shiftsByDoctor: Record<string, typeof shifts> = {}
-
-        shifts.forEach(shift => {
-            if (shift.doctor_id) {
-                if (!shiftsByDoctor[shift.doctor_id]) {
-                    shiftsByDoctor[shift.doctor_id] = []
-                }
-                shiftsByDoctor[shift.doctor_id].push(shift)
-            }
-        })
-
-        // 5. Send emails
-        const results = await Promise.allSettled(
-            Object.entries(shiftsByDoctor).map(async ([doctorId, doctorShifts]) => {
-                const doctor = doctorShifts[0].doctors as any // Joined data
-                if (!doctor?.email) return { doctorId, status: 'skipped', reason: 'no email' }
-
-                const formattedShifts = doctorShifts.map(s => ({
-                    date: format(new Date(s.shift_date + 'T00:00:00'), 'dd/MM/yyyy'),
-                    hours: s.shift_hours,
-                    category: s.shift_category,
-                    area: s.shift_area
-                }))
-
-                await sendMonthlyScheduleEmail(
+        const results = await Promise.all(
+            doctors.map(({ doctor, shifts }) =>
+                sendMonthlyScheduleEmail(
                     doctor.email,
                     doctor.full_name,
                     formattedMonth,
-                    formattedShifts
+                    shifts.map(s => ({
+                        date: format(parseISO(s.shift_date), 'dd/MM/yyyy'),
+                        hours: s.shift_hours,
+                        category: SHIFT_TYPES.find((t) => t.value === s.shift_category)?.label ?? s.shift_category,
+                        area: s.shift_area,
+                        status: s.status === "confirmed" ? "Confirmada" : "Sin confirmar"
+                    }))
                 )
-                return { doctorId, status: 'sent' }
-            })
+            )
         )
 
-        const successful = results.filter(r => r.status === 'fulfilled').length
-        const failed = results.filter(r => r.status === 'rejected').length
-
+        const successful = results.filter(r => r.success).length
+        const failed = results.length - successful
         console.log(`[Cron] Sent monthly schedules: ${successful} success, ${failed} failed`)
 
         return NextResponse.json({
             message: "Monthly schedules processed",
-            total_doctors: Object.keys(shiftsByDoctor).length,
+            total_doctors: doctors.length,
             successful,
             failed
         })

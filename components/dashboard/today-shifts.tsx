@@ -2,6 +2,7 @@
 
 import type { Shift, Doctor } from "@/lib/supabase/types"
 import { ShiftCard } from "@/components/dashboard/shift-card"
+import { getArgentinaValidationDates } from "@/lib/utils/date-utils"
 import { useT } from "@/lib/i18n/language-provider"
 
 interface TodayShiftsProps {
@@ -11,16 +12,13 @@ interface TodayShiftsProps {
 
 export function TodayShifts({ shifts, currentDoctor }: TodayShiftsProps) {
     const t = useT()
-    // Get today's date in YYYY-MM-DD format (local time)
-    const today = new Date()
-    const year = today.getFullYear()
-    const month = String(today.getMonth() + 1).padStart(2, "0")
-    const day = String(today.getDate()).padStart(2, "0")
-    const todayStr = `${year}-${month}-${day}`
+    const [yesterday, today] = getArgentinaValidationDates()
 
-    // Filter shifts for today that are assigned to the current doctor
+    // Own shifts of today, plus yesterday's still waiting for the check-out (night shifts, or forgotten)
     const todayShifts = shifts.filter(
-        (s) => s.shift_date === todayStr && s.doctor_id === currentDoctor.id
+        (s) =>
+            s.doctor_id === currentDoctor.id &&
+            (s.shift_date === today || (s.shift_date === yesterday && s.clock_in && !s.clock_out))
     )
 
     if (todayShifts.length === 0) return null

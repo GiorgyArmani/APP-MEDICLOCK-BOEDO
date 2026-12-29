@@ -2,9 +2,9 @@
 
 import { getSupabaseAdminClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
-import { sendBulkFreeShiftAlert } from "@/lib/notifications/email"
 import { notifyFreeShift } from "@/lib/notifications/in-app"
 import { getDoctors } from "./doctors"
+import { getCurrentDoctor } from "./auth"
 import type { Shift } from "@/lib/supabase/types"
 
 /**
@@ -12,6 +12,9 @@ import type { Shift } from "@/lib/supabase/types"
  * This allows other doctors to pick up the shift
  */
 export async function cancelShift(shiftId: string) {
+    const doctor = await getCurrentDoctor()
+    if (!doctor) return { error: "No autenticado" }
+
     // Use admin client to bypass RLS restrictions
     const supabase = await getSupabaseAdminClient()
 
@@ -25,6 +28,8 @@ export async function cancelShift(shiftId: string) {
     if (!shift) {
         return { error: "Shift not found" }
     }
+    if (shift.doctor_id !== doctor.id) return { error: "No tienes permisos para cancelar esta guardia" }
+    if (shift.clock_in || shift.closed_at) return { error: "No se puede cancelar una guardia ya iniciada" }
 
     // Update the shift to be free type and remove doctor assignment
     const { error } = await supabase

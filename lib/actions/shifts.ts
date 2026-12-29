@@ -3,16 +3,12 @@
 import { getSupabaseServerClient, getSupabaseAdminClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import type { ShiftStatus, DoctorRole, Shift, ShiftInsert, Doctor, ShiftEventInsert, NotificationInsert } from "@/lib/supabase/types"
-import {
-  sendShiftAssignmentEmail,
-  sendRecurringShiftAssignmentEmail,
-  sendStatusChangeEmail,
-  sendBulkFreeShiftAlert,
-} from "@/lib/notifications/email"
+import { notifyAssignment } from "@/lib/notifications/assignment"
 import { notifyFreeShift } from "@/lib/notifications/in-app"
 import { format, parseISO, subDays, addDays } from "date-fns"
 import { shiftsOverlap } from "@/lib/utils"
 import { getArgentinaValidationDates, parseShiftDateTime, getMinutesDiffFromNow } from "@/lib/utils/date-utils"
+import { LATE_GRACE_MINUTES, scheduledHours } from "@/lib/utils/liquidation"
 import { checkGeofence, type GeoCoords } from "@/lib/geo/geofence"
 
 export async function getShifts(): Promise<Shift[]> {
@@ -285,92 +281,26 @@ export async function createShift(shiftData: CreateShiftParams) {
     await supabase.from("shift_events").insert(eventData)
   }
 
-  // Handle email notifications
-  if (isRecurring && insertedShifts.length > 0) {
-    // RECURRING SHIFTS: Send ONE consolidated email per doctor
-    const shiftsByDoctor = new Map<string, Shift[]>()
+  // One notice per assignment, also for recurring series
+  const firstShift = insertedShifts[0]
+  if (firstShift?.doctor_id) {
+    const { data: doctor } = await supabase
+      .from("doctors")
+      .select("full_name, email, phone_number")
+      .eq("id", firstShift.doctor_id)
+      .single()
+    if (doctor) await notifyAssignment(doctor, insertedShifts)
+  }
 
-    for (const shift of insertedShifts) {
-      if (shift.doctor_id) {
-        if (!shiftsByDoctor.has(shift.doctor_id)) {
-          shiftsByDoctor.set(shift.doctor_id, [])
-        }
-        shiftsByDoctor.get(shift.doctor_id)!.push(shift)
-      }
-    }
-
-    // Send consolidated email to each doctor
-    for (const [doctorId, shifts] of shiftsByDoctor) {
-      const { data: doctorData } = await supabase
-        .from("doctors")
-        .select("full_name, email")
-        .eq("id", doctorId)
-        .single()
-
-      const doctor = doctorData as { full_name: string; email: string } | null
-      if (doctor) {
-        await sendRecurringShiftAssignmentEmail(
-          doctor.email,
-          doctor.full_name,
-          shifts[0].shift_category,
-          shifts[0].shift_area,
-          shifts[0].shift_hours,
-          shifts.map(s => ({
-            date: format(parseISO(s.shift_date), "dd/MM/yyyy"),
-            notes: s.notes ?? undefined
-          })),
-          shifts[0].notes ?? undefined
-        )
-      }
-    }
-
-    // For recurring FREE shifts, notify eligible doctors via in-app notifications
-    const firstShift = insertedShifts[0]
-    if (firstShift.shift_type === "free") {
-      await notifyFreeShift(
-        firstShift.id,
-        firstShift.shift_category,
-        firstShift.shift_area,
-        firstShift.shift_hours,
-        firstShift.shift_date
-      )
-    }
-  } else {
-    // SINGLE SHIFT: Send individual emails as before
-    for (const shift of insertedShifts) {
-      if (shift.doctor_id) {
-        const { data: doctorData } = await supabase
-          .from("doctors")
-          .select("full_name, email")
-          .eq("id", shift.doctor_id)
-          .single()
-
-        const doctor = doctorData as { full_name: string; email: string } | null
-        if (doctor) {
-          await sendShiftAssignmentEmail({
-            doctorName: doctor.full_name,
-            doctorEmail: doctor.email,
-            shiftCategory: shift.shift_category,
-            shiftArea: shift.shift_area,
-            shiftHours: shift.shift_hours,
-            shiftDate: format(parseISO(shift.shift_date), "dd/MM/yyyy"),
-            notes: shift.notes ?? undefined,
-          })
-        }
-      }
-
-      // Free shift alerts
-      // Notify eligible doctors via in-app notifications
-      if (shift.shift_type === "free") {
-        await notifyFreeShift(
-          shift.id,
-          shift.shift_category,
-          shift.shift_area,
-          shift.shift_hours,
-          shift.shift_date
-        )
-      }
-    }
+  // Notify eligible doctors of free shifts via in-app notifications
+  if (firstShift?.shift_type === "free") {
+    await notifyFreeShift(
+      firstShift.id,
+      firstShift.shift_category,
+      firstShift.shift_area,
+      firstShift.shift_hours,
+      firstShift.shift_date
+    )
   }
 
   revalidatePath("/admin")
@@ -531,34 +461,17 @@ export async function updateShiftStatus(shiftId: string, status: ShiftStatus, do
 
   // Admin Notification (Confirmed/Rejected)
   if (status === "confirmed" || status === "rejected") {
+    const { data: doctor } = currentShift.doctor_id
+      ? await adminSupabase.from("doctors").select("full_name").eq("id", currentShift.doctor_id).single()
+      : { data: null }
     const notificationType = status === "confirmed" ? "shift_confirmed" : "shift_declined"
     const notificationData: NotificationInsert = {
       type: notificationType,
-      message: `Guardia ${shift.shift_category} ha sido ${status === "confirmed" ? "confirmada" : "rechazada"}`,
+      message: `Guardia ${shift.shift_category} del ${format(parseISO(shift.shift_date), "dd/MM/yyyy")} ha sido ${status === "confirmed" ? "confirmada" : "rechazada"}${doctor ? ` por ${doctor.full_name}` : ""}`,
       shift_id: shiftId,
       recipient_role: "administrator",
     }
     await supabase.from("notifications").insert(notificationData)
-
-    if (doctorId) {
-      const { data: doctorData } = await supabase
-        .from("doctors")
-        .select("*")
-        .eq("id", doctorId)
-        .single()
-
-      const doctor = doctorData as Doctor | null
-      if (doctor) {
-        const adminEmail = process.env.ADMIN_EMAIL || "admin@mediclock.app"
-        await sendStatusChangeEmail(
-          adminEmail,
-          doctor.full_name,
-          shift.shift_category,
-          format(parseISO(shift.shift_date), "dd/MM/yyyy"),
-          status
-        )
-      }
-    }
   }
 
   // Free Shift Alerts (for Rejected or manually Freed shifts)
@@ -672,36 +585,11 @@ export async function acceptFreeShift(shiftId: string, doctorId: string) {
   // Notificar al administrador
   const notificationData: NotificationInsert = {
     type: "free_shift_accepted",
-    message: `Guardia libre ${shift.shift_category} ha sido aceptada`,
+    message: `Guardia libre ${shift.shift_category} del ${format(parseISO(shift.shift_date), "dd/MM/yyyy")} ha sido aceptada por ${doctorProfile.full_name}`,
     shift_id: shiftId,
     recipient_role: "administrator",
   }
   await supabase.from("notifications").insert(notificationData)
-
-  // Send email notifications
-  // [MODIFIED] Reusing doctorProfile fetched above
-  if (doctorProfile) {
-    // Send confirmation to doctor
-    await sendShiftAssignmentEmail({
-      doctorName: doctorProfile.full_name,
-      doctorEmail: doctorProfile.email,
-      shiftCategory: shift.shift_category,
-      shiftArea: shift.shift_area,
-      shiftHours: shift.shift_hours,
-      shiftDate: format(parseISO(shift.shift_date), "dd/MM/yyyy"),
-      notes: shift.notes ?? undefined,
-    })
-
-    // Notify admin
-    const adminEmail = process.env.ADMIN_EMAIL || "admin@mediclock.app"
-    await sendStatusChangeEmail(
-      adminEmail,
-      doctorProfile.full_name,
-      shift.shift_category,
-      format(parseISO(shift.shift_date), "dd/MM/yyyy"),
-      "confirmed"
-    )
-  }
 
   revalidatePath("/admin")
   revalidatePath("/dashboard")
@@ -844,51 +732,41 @@ export async function updateShift(shiftId: string, updates: any) {
 
   // Case 1: Reassigned to a new doctor (or assigned from null)
   if (shiftUpdates.doctor_id && shiftUpdates.doctor_id !== oldShift.doctor_id) {
-    const { data: doctorData } = await supabase
+    const { data: doctors } = await supabase
       .from("doctors")
-      .select("*")
-      .eq("id", shiftUpdates.doctor_id)
-      .single()
+      .select("id, full_name, email, phone_number")
+      .in("id", [shiftUpdates.doctor_id, oldShift.doctor_id].filter(Boolean))
 
-    const doctor = doctorData as Doctor | null
-    if (doctor) {
-      await sendShiftAssignmentEmail({
-        doctorName: doctor.full_name,
-        doctorEmail: doctor.email,
-        shiftCategory: shift.shift_category,
-        shiftArea: shift.shift_area,
-        shiftHours: shift.shift_hours,
-        shiftDate: format(parseISO(shift.shift_date), "dd/MM/yyyy"),
-        notes: shift.notes ?? undefined,
-      })
-    }
+    const doctor = doctors?.find((d) => d.id === shiftUpdates.doctor_id)
+    const previousDoctor = doctors?.find((d) => d.id === oldShift.doctor_id)
+    if (doctor) await notifyAssignment(doctor, [shift], previousDoctor?.full_name)
   }
 
   // Case 2: Converted to free shift
   if (
     (shiftUpdates.shift_type === "free" && shiftUpdates.shift_type !== oldShift.shift_type)
   ) {
-    const { data: eligibleDoctorsData } = await supabase
-      .from("doctors")
-      .select("email")
-    // No role filter - send to all
-
-    if (eligibleDoctorsData && eligibleDoctorsData.length > 0) {
-      const emails = eligibleDoctorsData.map(d => d.email)
-      await sendBulkFreeShiftAlert(
-        emails,
-        shift.shift_category,
-        shift.shift_area,
-        shift.shift_hours,
-        format(parseISO(shift.shift_date), "dd/MM/yyyy")
-      )
-    }
+    await notifyFreeShift(
+      shift.id,
+      shift.shift_category,
+      shift.shift_area,
+      shift.shift_hours,
+      shift.shift_date,
+      oldShift.doctor_id || undefined
+    )
   }
 
   revalidatePath("/admin")
   revalidatePath("/dashboard")
 
   return { data: shift }
+}
+
+function deleteErrorMessage(error: { code: string; message: string }) {
+  // 23503: foreign key violation
+  return error.code === "23503" && error.message.includes("shift_admissions")
+    ? "La guardia tiene internaciones registradas y no se puede eliminar"
+    : error.message
 }
 
 export async function deleteShift(shiftId: string, deleteAllFuture: boolean = false) {
@@ -919,13 +797,13 @@ export async function deleteShift(shiftId: string, deleteAllFuture: boolean = fa
 
       if (deleteError) {
         console.error("[deleteShift] Error deleting series:", deleteError)
-        return { error: deleteError.message }
+        return { error: deleteErrorMessage(deleteError) }
       }
     } else {
       // Fallback if not recurring but requested (shouldn't happen UI side ideally)
       console.log("[deleteShift] Shift is not recurring, deleting single instance")
       const { error } = await supabase.from("shifts").delete().eq("id", shiftId)
-      if (error) return { error: error.message }
+      if (error) return { error: deleteErrorMessage(error) }
     }
   } else {
     // Single deletion
@@ -934,7 +812,7 @@ export async function deleteShift(shiftId: string, deleteAllFuture: boolean = fa
 
     if (error) {
       console.error("[deleteShift] Error deleting shift:", error)
-      return { error: error.message }
+      return { error: deleteErrorMessage(error) }
     }
   }
 
@@ -1029,8 +907,9 @@ export async function clockIn(shiftId: string, doctorId: string, coords?: GeoCoo
         return { error: "Aún no es hora de marcar entrada." }
       }
 
-      if (diffMinutes > 35) {
-        return { error: "Tiempo límite excedido. Ya no puede marcar entrada. Solo puede registrar salida y agregar notas." }
+      const duration = scheduledHours(shift.shift_hours)
+      if (duration !== null && diffMinutes >= duration * 60) {
+        return { error: "El turno ya terminó. Ya no puede marcar entrada." }
       }
 
       if (diffMinutes >= 0 && diffMinutes <= 15) {
@@ -1038,11 +917,13 @@ export async function clockIn(shiftId: string, doctorId: string, coords?: GeoCoo
       } else if (diffMinutes > 15 && diffMinutes < 30) {
         eventType = "clock_in_late"
         notesForEvent = "Entrada con tardanza"
-        returnMessage = "Entrada registrada con tardanza; aplica descuento."
-      } else if (diffMinutes >= 30 && diffMinutes <= 35) {
+        returnMessage = "Entrada registrada con tardanza."
+      } else if (diffMinutes >= 30) {
         eventType = "clock_in_severe_late"
         notesForEvent = "Entrada con tardanza severa"
-        returnMessage = "Entrada registrada con tardanza severa; aplica descuento."
+        returnMessage = diffMinutes > LATE_GRACE_MINUTES
+          ? "Entrada registrada con más de 35 minutos de tardanza: no se paga la hora en que llegaste tarde."
+          : "Entrada registrada con tardanza severa."
       }
     }
   }

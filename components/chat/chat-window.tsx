@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 
 import { Send, User as UserIcon, Loader2, ArrowLeft } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { toast } from "sonner"
 import { getChatMessages, sendChatMessage, markChatAsRead } from "@/lib/actions/chat"
 
 interface ChatWindowProps {
@@ -87,6 +88,8 @@ export function ChatWindow({ doctorId, currentUserId, recipientName, isAdminView
         if (result.error) {
             console.error(result.error)
             setNewMessage(content) // restore if failed
+        } else if (result.whatsappFailed) {
+            toast.warning("Quedó en el chat, pero no se pudo enviar por WhatsApp. Revisa el teléfono del médico.")
         }
         setIsSending(false)
     }

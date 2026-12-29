@@ -3,12 +3,12 @@
 import { useState, useMemo } from "react"
 import { startOfMonth, endOfMonth } from "date-fns"
 import type { Shift, Doctor } from "@/lib/supabase/types"
-import { HonorariosShiftCard } from "./honorarios-shift-card"
+import { HonorariosShiftsTable } from "./honorarios-shifts-table"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ShiftsFilter } from "@/components/admin/shifts-filter"
 import { Button } from "@/components/ui/button"
-import { Download, Calendar as CalendarIcon, Users, Clock, CheckCircle2 } from "lucide-react"
+import { Calculator, Download, Calendar as CalendarIcon, Users, Clock, CheckCircle2 } from "lucide-react"
 import Link from "next/link"
 import { useEffect } from "react"
 import { ShiftsCalendar } from "@/components/dashboard/shifts-calendar"
@@ -127,12 +127,20 @@ export function HonorariosShiftsList({ shifts, doctors }: HonorariosShiftsListPr
                             <CardTitle className="text-xl font-bold text-slate-900">Gestión de Guardias</CardTitle>
                             <CardDescription>Consulta el calendario y lista detallada de guardias</CardDescription>
                         </div>
-                        <Link href="/honorarios/reports">
-                            <Button className="bg-primary hover:bg-primary/90 gap-2">
-                                <Download className="h-4 w-4" />
-                                Generar Reporte
+                        <div className="flex flex-wrap gap-2">
+                            <Button asChild variant="outline">
+                                <Link href="/honorarios/reports">
+                                    <Download className="h-4 w-4" aria-hidden />
+                                    Generar Reporte
+                                </Link>
                             </Button>
-                        </Link>
+                            <Button asChild>
+                                <Link href="/honorarios/liquidation">
+                                    <Calculator className="h-4 w-4" aria-hidden />
+                                    Liquidar honorarios
+                                </Link>
+                            </Button>
+                        </div>
                     </div>
                 </CardHeader>
                 <CardContent className="p-0 sm:p-6">
@@ -159,37 +167,20 @@ export function HonorariosShiftsList({ shifts, doctors }: HonorariosShiftsListPr
                                     </TabsList>
                                 </div>
 
-                                <TabsContent value="all" className="space-y-4 mt-6">
-                                    {filteredShifts.length === 0 ? (
-                                        <p className="text-center text-slate-500 py-12 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">No hay guardias que coincidan con los filtros</p>
-                                    ) : (
-                                        filteredShifts.map((shift) => <HonorariosShiftCard key={shift.id} shift={shift} doctors={doctors} />)
-                                    )}
-                                </TabsContent>
-
-                                <TabsContent value="new" className="space-y-4 mt-6">
-                                    {newShifts.length === 0 ? (
-                                        <p className="text-center text-slate-500 py-12 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">No hay guardias nuevas con estos filtros</p>
-                                    ) : (
-                                        newShifts.map((shift) => <HonorariosShiftCard key={shift.id} shift={shift} doctors={doctors} />)
-                                    )}
-                                </TabsContent>
-
-                                <TabsContent value="free" className="space-y-4 mt-6">
-                                    {freeShifts.length === 0 ? (
-                                        <p className="text-center text-slate-500 py-12 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">No hay guardias libres con estos filtros</p>
-                                    ) : (
-                                        freeShifts.map((shift) => <HonorariosShiftCard key={shift.id} shift={shift} doctors={doctors} />)
-                                    )}
-                                </TabsContent>
-
-                                <TabsContent value="confirmed" className="space-y-4 mt-6">
-                                    {confirmedShifts.length === 0 ? (
-                                        <p className="text-center text-slate-500 py-12 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">No hay guardias confirmadas con estos filtros</p>
-                                    ) : (
-                                        confirmedShifts.map((shift) => <HonorariosShiftCard key={shift.id} shift={shift} doctors={doctors} />)
-                                    )}
-                                </TabsContent>
+                                {[
+                                    { value: "all", items: filteredShifts, empty: "No hay guardias que coincidan con los filtros" },
+                                    { value: "new", items: newShifts, empty: "No hay guardias nuevas con estos filtros" },
+                                    { value: "free", items: freeShifts, empty: "No hay guardias libres con estos filtros" },
+                                    { value: "confirmed", items: confirmedShifts, empty: "No hay guardias confirmadas con estos filtros" },
+                                ].map(({ value, items, empty }) => (
+                                    <TabsContent key={value} value={value} className="mt-6">
+                                        {items.length === 0 ? (
+                                            <p className="text-center text-slate-500 py-12 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">{empty}</p>
+                                        ) : (
+                                            <HonorariosShiftsTable shifts={items} doctors={doctors} />
+                                        )}
+                                    </TabsContent>
+                                ))}
                             </Tabs>
                         </TabsContent>
                     </Tabs>

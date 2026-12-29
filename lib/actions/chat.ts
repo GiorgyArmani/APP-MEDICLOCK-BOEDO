@@ -1,10 +1,19 @@
 "use server"
 
 import { getSupabaseAdminClient } from "@/lib/supabase/server"
-import { revalidatePath } from "next/cache"
+import { getCurrentDoctor } from "@/lib/actions/auth"
+import { insertChatMessage } from "@/lib/notifications/chat-message"
+import { isWhatsAppEnabled, sendWhatsAppTemplate, sendWhatsAppText } from "@/lib/notifications/whatsapp"
 import type { ChatMessage } from "@/lib/supabase/types"
 
+/** The logged-in user if they may use this doctor's thread: administrators any, everyone else only their own. */
+async function getThreadUser(doctorId: string) {
+    const user = await getCurrentDoctor()
+    return user && (user.role === "administrator" || user.id === doctorId) ? user : null
+}
+
 export async function getChatMessages(doctorId: string) {
+    if (!(await getThreadUser(doctorId))) return []
     const supabase = await getSupabaseAdminClient()
 
     const { data, error } = await supabase
@@ -22,48 +31,42 @@ export async function getChatMessages(doctorId: string) {
 }
 
 export async function sendChatMessage(doctorId: string, senderId: string, content: string) {
-    const supabase = await getSupabaseAdminClient()
+    const sender = await getThreadUser(doctorId)
+    if (!sender || sender.id !== senderId) return { error: "No autorizado" }
 
-    const { data, error } = await supabase
-        .from("chat_messages")
-        .insert({
-            doctor_id: doctorId,
-            sender_id: senderId,
-            content: content,
-            is_read: false,
-        })
-        .select()
-        .single()
-
+    const { data, error } = await insertChatMessage(doctorId, sender, content)
     if (error) {
         console.error("Error sending chat message:", error)
         return { error: error.message }
     }
 
-    // --- Create Notification ---
-    // Fetch sender to determine roles
-    const { data: sender } = await supabase
-        .from("doctors")
-        .select("role, full_name")
-        .eq("id", senderId)
-        .single()
+    const whatsappFailed = sender.role === "administrator" && isWhatsAppEnabled() && !(await forwardToWhatsApp(doctorId, content))
+    return { success: true, message: data, whatsappFailed }
+}
 
-    if (sender) {
-        const isFromAdmin = sender.role === "administrator"
-
-        await supabase.from("notifications").insert({
-            type: "new_chat_message",
-            message: `Nuevo mensaje de ${sender.full_name}: "${content.substring(0, 50)}${content.length > 50 ? "..." : ""}"`,
-            doctor_id: doctorId, // This is the thread ID (the doctor involved)
-            recipient_role: isFromAdmin ? null : "administrator",
-            read: false
-        })
-    }
-
-    return { success: true, message: data }
+/** Meta only allows free text within 24 hours of the doctor's last WhatsApp message; otherwise a template. */
+async function forwardToWhatsApp(doctorId: string, content: string) {
+    const supabase = await getSupabaseAdminClient()
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+    const [{ data: doctor }, { data: recent }] = await Promise.all([
+        supabase.from("doctors").select("full_name, phone_number").eq("id", doctorId).single(),
+        supabase
+            .from("chat_messages")
+            .select("id")
+            .eq("doctor_id", doctorId)
+            .not("whatsapp_id", "is", null)
+            .gt("created_at", since)
+            .limit(1),
+    ])
+    if (!doctor) return false
+    return recent?.length
+        ? sendWhatsAppText(doctor.phone_number, content)
+        : sendWhatsAppTemplate(doctor.phone_number, "mensaje_administracion", [doctor.full_name, content])
 }
 
 export async function markChatAsRead(doctorId: string, currentUserId: string) {
+    const user = await getThreadUser(doctorId)
+    if (!user || user.id !== currentUserId) return { error: "No autorizado" }
     const supabase = await getSupabaseAdminClient()
 
     // Mark as read all messages in this thread that were NOT sent by the current user
@@ -83,6 +86,7 @@ export async function markChatAsRead(doctorId: string, currentUserId: string) {
 }
 
 export async function getDoctorsWithUnreadCount() {
+    if ((await getCurrentDoctor())?.role !== "administrator") return []
     const supabase = await getSupabaseAdminClient()
 
     // This is a bit complex in a single query with Supabase/PostgREST without a custom function

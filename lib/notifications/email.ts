@@ -61,15 +61,18 @@ export interface ShiftEmailData {
   shiftHours: string
   shiftDate: string
   notes?: string
+  /** Name of the previous doctor when the shift changes hands */
+  transferredFrom?: string
 }
 
 /**
  * Send shift assignment email
  */
 export async function sendShiftAssignmentEmail(data: ShiftEmailData) {
+  const title = data.transferredFrom ? 'Cambio de Guardia' : 'Nueva Guardia Asignada'
   return await sendEmail(
     data.doctorEmail,
-    `Nueva Guardia Asignada - ${data.shiftDate}`,
+    `${title} - ${data.shiftDate}`,
     `
         <!DOCTYPE html>
         <html>
@@ -92,11 +95,11 @@ export async function sendShiftAssignmentEmail(data: ShiftEmailData) {
           <body>
             <div class="container">
               <div class="header">
-                <h1 style="margin: 0; font-size: 24px;">🏥 Nueva Guardia Asignada</h1>
+                <h1 style="margin: 0; font-size: 24px;">🏥 ${title}</h1>
               </div>
               <div class="content">
                 <p>Hola <strong>${data.doctorName}</strong>,</p>
-                <p>Se te ha asignado una nueva guardia en <strong>Medi Clock</strong>. Por favor revisa los detalles a continuación:</p>
+                <p>${data.transferredFrom ? `Se te ha transferido una guardia de <strong>${data.transferredFrom}</strong>` : 'Se te ha asignado una nueva guardia'} en <strong>Medi Clock</strong>. Por favor revisa los detalles a continuación:</p>
                 
                 <div class="shift-card">
                   <div class="detail-row">
@@ -239,208 +242,6 @@ export async function sendRecurringShiftAssignmentEmail(
 
 
 /**
- * Send shift reminder email (24h before)
- */
-export async function sendShiftReminderEmail(data: ShiftEmailData) {
-  return await sendEmail(
-    data.doctorEmail,
-    `Recordatorio: Guardia Mañana - ${data.shiftDate}`,
-    `
-        <!DOCTYPE html>
-        <html>
-          <head>
-            <meta charset="utf-8">
-            <style>
-              body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; }
-              .container { max-width: 600px; margin: 0 auto; padding: 0; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
-              .header { background: #f59e0b; color: white; padding: 24px; text-align: center; }
-              .content { padding: 32px; background: #fffbeb; }
-              .shift-card { background: white; padding: 24px; border-radius: 12px; border: 1px solid #fcd34d; margin: 24px 0; }
-              .detail-row { display: flex; align-items: center; margin: 12px 0; padding-bottom: 12px; border-bottom: 1px solid #fef3c7; }
-              .detail-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-              .label { font-weight: 600; color: #92400e; width: 100px; }
-              .value { color: #0f172a; font-weight: 500; }
-              .footer { text-align: center; padding: 24px; color: #94a3b8; font-size: 13px; background: white; border-top: 1px solid #e2e8f0; }
-            </style>
-          </head>
-          <body>
-            <div class="container">
-              <div class="header">
-                <h1 style="margin: 0; font-size: 24px;">⏰ Recordatorio de Guardia</h1>
-              </div>
-              <div class="content">
-                <p>Hola <strong>${data.doctorName}</strong>,</p>
-                <p>Te recordamos que tienes una guardia programada para <strong>mañana</strong>:</p>
-                
-                <div class="shift-card">
-                  <div class="detail-row">
-                    <span class="label">📅 Fecha</span>
-                    <span class="value">${data.shiftDate}</span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="label">⏰ Horario</span>
-                    <span class="value">${data.shiftHours}</span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="label">🏢 Área</span>
-                    <span class="value">${data.shiftArea}</span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="label">📋 Tipo</span>
-                    <span class="value">${data.shiftCategory}</span>
-                  </div>
-                </div>
-                
-                <p style="text-align: center; font-weight: 500;">¡Que tengas una excelente guardia!</p>
-              </div>
-              <div class="footer">
-                <p>Este es un correo automático de Medi Clock.</p>
-              </div>
-            </div>
-          </body>
-        </html>
-      `
-  )
-}
-
-/**
- * Send status change notification
- */
-export async function sendStatusChangeEmail(
-  adminEmail: string,
-  doctorName: string,
-  shiftCategory: string,
-  shiftDate: string,
-  status: 'confirmed' | 'rejected'
-) {
-  const statusText = status === 'confirmed' ? 'confirmó' : 'rechazó'
-  const statusColor = status === 'confirmed' ? '#10b981' : '#ef4444'
-  const headerColor = status === 'confirmed' ? '#059669' : '#dc2626'
-
-  return await sendEmail(
-    adminEmail,
-    `Guardia ${status === 'confirmed' ? 'Confirmada' : 'Rechazada'} - ${doctorName}`,
-    `
-        <!DOCTYPE html>
-        <html>
-          <head>
-            <meta charset="utf-8">
-            <style>
-              body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; }
-              .container { max-width: 600px; margin: 0 auto; padding: 0; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
-              .header { background: ${headerColor}; color: white; padding: 24px; text-align: center; }
-              .content { padding: 32px; background: #f8fafc; }
-              .status-box { background: white; padding: 24px; border-radius: 12px; border-left: 6px solid ${statusColor}; margin: 24px 0; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-              .footer { text-align: center; padding: 24px; color: #94a3b8; font-size: 13px; background: white; border-top: 1px solid #e2e8f0; }
-            </style>
-          </head>
-          <body>
-            <div class="container">
-              <div class="header">
-                <h1 style="margin: 0; font-size: 24px;">${status === 'confirmed' ? '✅' : '❌'} Actualización de Guardia</h1>
-              </div>
-              <div class="content">
-                <p>El médico <strong>${doctorName}</strong> ha ${statusText} la siguiente guardia:</p>
-                
-                <div class="status-box">
-                  <p style="margin: 8px 0;"><strong>📋 Tipo:</strong> ${shiftCategory}</p>
-                  <p style="margin: 8px 0;"><strong>📅 Fecha:</strong> ${shiftDate}</p>
-                  <p style="margin: 8px 0;"><strong>Estado:</strong> <span style="color: ${statusColor}; font-weight: bold;">${status.toUpperCase()}</span></p>
-                </div>
-              </div>
-              <div class="footer">
-                <p>Este es un correo automático de Medi Clock.</p>
-              </div>
-            </div>
-          </body>
-        </html>
-      `
-  )
-}
-
-/**
- * Send free shift alert to multiple doctors using BCC to avoid ratelimits
- */
-export async function sendBulkFreeShiftAlert(
-  doctorEmails: string[],
-  shiftCategory: string,
-  shiftArea: string,
-  shiftHours: string,
-  shiftDate: string
-) {
-  if (doctorEmails.length === 0) return { success: true }
-
-  // Use the first email as 'to' or the admin email, and the rest as BCC
-  // Actually, sent to FROM_EMAIL and BCC everyone for privacy and efficiency
-  return await sendEmail(
-    FROM_EMAIL,
-    `Nueva Guardia Libre Disponible - ${shiftDate}`,
-    `
-        <!DOCTYPE html>
-        <html>
-          <head>
-            <meta charset="utf-8">
-            <style>
-              body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; }
-              .container { max-width: 600px; margin: 0 auto; padding: 0; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
-              .header { background: #8b5cf6; color: white; padding: 24px; text-align: center; }
-              .content { padding: 32px; background: #faf5ff; }
-              .shift-card { background: white; padding: 24px; border-radius: 12px; border: 1px solid #e9d5ff; margin: 24px 0; }
-              .detail-row { display: flex; align-items: center; margin: 12px 0; padding-bottom: 12px; border-bottom: 1px solid #f3e8ff; }
-              .detail-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-              .label { font-weight: 600; color: #7c3aed; width: 100px; }
-              .value { color: #0f172a; font-weight: 500; }
-              .button { display: inline-block; background: #8b5cf6; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; margin-top: 8px; text-align: center; }
-              .footer { text-align: center; padding: 24px; color: #94a3b8; font-size: 13px; background: white; border-top: 1px solid #e2e8f0; }
-            </style>
-          </head>
-          <body>
-            <div class="container">
-              <div class="header">
-                <h1 style="margin: 0; font-size: 24px;">🆓 Nueva Guardia Libre</h1>
-              </div>
-              <div class="content">
-                <p>Hola,</p>
-                <p>Hay una nueva guardia libre disponible para tu rol en <strong>Medi Clock</strong>. ¡Sé el primero en aceptarla!</p>
-                
-                <div class="shift-card">
-                  <div class="detail-row">
-                    <span class="label">📅 Fecha</span>
-                    <span class="value">${shiftDate}</span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="label">⏰ Horario</span>
-                    <span class="value">${shiftHours}</span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="label">🏢 Área</span>
-                    <span class="value">${shiftArea}</span>
-                  </div>
-                  <div class="detail-row">
-                    <span class="label">📋 Tipo</span>
-                    <span class="value">${shiftCategory}</span>
-                  </div>
-                </div>
-                
-                <div style="text-align: center;">
-                  <a href="${process.env.NEXT_PUBLIC_SITE_URL || 'https://mediclock.click'}/dashboard" class="button">
-                    Aceptar Guardia
-                  </a>
-                </div>
-              </div>
-              <div class="footer">
-                <p>Este es un correo automático de Medi Clock.</p>
-              </div>
-            </div>
-          </body>
-        </html>
-      `,
-    doctorEmails
-  )
-}
-
-
-/**
  * Send welcome email to new doctor
  */
 export async function sendWelcomeEmail(
@@ -511,7 +312,7 @@ export async function sendMonthlyScheduleEmail(
   doctorEmail: string,
   doctorName: string,
   monthName: string,
-  shifts: { date: string; hours: string; category: string; area: string }[]
+  shifts: { date: string; hours: string; category: string; area: string; status: string }[]
 ) {
   const shiftsRows = shifts
     .map(
@@ -521,6 +322,7 @@ export async function sendMonthlyScheduleEmail(
       <td style="padding: 12px;">${shift.hours}</td>
       <td style="padding: 12px;">${shift.category}</td>
       <td style="padding: 12px;">${shift.area}</td>
+      <td style="padding: 12px;">${shift.status}</td>
     </tr>
   `
     )
@@ -553,7 +355,7 @@ export async function sendMonthlyScheduleEmail(
               </div>
               <div class="content">
                 <p>Hola <strong>${doctorName}</strong>,</p>
-                <p>Aquí tienes el resumen de tus guardias confirmadas para el mes de <strong>${monthName}</strong>:</p>
+                <p>Aquí tienes el reporte de tus guardias asignadas para el mes de <strong>${monthName}</strong>. Entra a la app para confirmar las que figuran sin confirmar:</p>
                 
                 <div class="schedule-box">
                   <table>
@@ -563,6 +365,7 @@ export async function sendMonthlyScheduleEmail(
                         <th>Horario</th>
                         <th>Tipo</th>
                         <th>Área</th>
+                        <th>Estado</th>
                       </tr>
                     </thead>
                     <tbody>

@@ -4,6 +4,7 @@ import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import type { Shift, Doctor } from "@/lib/supabase/types"
 import { updateShift } from "@/lib/actions/shifts"
+import { DoctorCombobox } from "@/components/doctor-combobox"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -92,18 +93,7 @@ export function ReassignShiftDialog({ shift, doctors, open, onOpenChange }: Reas
                     {assignmentType === "assigned" && (
                         <div className="space-y-2">
                             <Label htmlFor="doctor">Médico Asignado *</Label>
-                            <Select value={selectedDoctor} onValueChange={setSelectedDoctor} required>
-                                <SelectTrigger id="doctor">
-                                    <SelectValue placeholder="Selecciona un médico" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {doctors.map((doctor) => (
-                                        <SelectItem key={doctor.id} value={doctor.id}>
-                                            {doctor.full_name} - {doctor.role}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <DoctorCombobox id="doctor" doctors={doctors} value={selectedDoctor} onChange={setSelectedDoctor} />
                         </div>
                     )}
 

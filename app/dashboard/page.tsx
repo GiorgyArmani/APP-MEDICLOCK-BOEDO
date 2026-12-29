@@ -3,6 +3,7 @@ import { getCurrentDoctor } from "@/lib/actions/auth"
 import { getDoctorShiftsByDateRange } from "@/lib/actions/shifts"
 import { StatsCards } from "@/components/dashboard/stats-cards"
 import { ShiftsList } from "@/components/dashboard/shifts-list"
+import { RemindersCard } from "@/components/dashboard/reminders-card"
 import { TodayShifts } from "@/components/dashboard/today-shifts"
 import Link from "next/link"
 import { CalendarClock, CalendarDays } from "lucide-react"
@@ -54,7 +55,7 @@ export default async function DashboardPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-            <T k="dashboardHome.greeting" vars={{ name: doctor.full_name.split(" ")[1] || doctor.full_name }} />
+            <T k="dashboardHome.greeting" vars={{ name: doctor.first_name || doctor.full_name }} />
           </h1>
           <p className="mt-1.5 text-slate-600"><T k="dashboardHome.subtitle" /></p>
         </div>
@@ -73,6 +74,8 @@ export default async function DashboardPage() {
           </Button>
         </div>
       </div>
+
+      <RemindersCard />
 
       <TodayShifts shifts={visibleShifts} currentDoctor={doctor} />
 

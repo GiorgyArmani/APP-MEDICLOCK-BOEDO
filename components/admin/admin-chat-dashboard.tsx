@@ -10,6 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Input } from "@/components/ui/input"
 import { ChatWindow } from "@/components/chat/chat-window"
 import { cn } from "@/lib/utils"
+import { matchesName } from "@/lib/utils/names"
 
 interface AdminChatDashboardProps {
     initialDoctors: (Doctor & { unreadCount: number })[]
@@ -32,7 +33,7 @@ export function AdminChatDashboard({ initialDoctors, adminId }: AdminChatDashboa
     }, [searchParams])
 
     const filteredDoctors = doctors.filter(d =>
-        d.full_name.toLowerCase().includes(search.toLowerCase()) ||
+        matchesName(d.full_name, search) ||
         d.email.toLowerCase().includes(search.toLowerCase())
     )
 
