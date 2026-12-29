@@ -71,6 +71,7 @@ export interface Database {
           clock_in: string | null
           clock_out: string | null
           closed_at: string | null
+          emergency_assigned_at: string | null
           clock_in_lat: number | null
           clock_in_lng: number | null
           clock_in_accuracy: number | null
@@ -101,6 +102,7 @@ export interface Database {
           clock_in?: string | null
           clock_out?: string | null
           closed_at?: string | null
+          emergency_assigned_at?: string | null
           clock_in_lat?: number | null
           clock_in_lng?: number | null
           clock_in_accuracy?: number | null
@@ -131,6 +133,7 @@ export interface Database {
           clock_in?: string | null
           clock_out?: string | null
           closed_at?: string | null
+          emergency_assigned_at?: string | null
           clock_in_lat?: number | null
           clock_in_lng?: number | null
           clock_in_accuracy?: number | null

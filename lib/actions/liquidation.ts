@@ -170,7 +170,7 @@ export interface SaveLiquidationInput {
     mode: LiquidationMode
     admissionRate: number
     /** Hours, value and holiday surcharge of each shift, by shift id: billing can change all of them */
-    hours: Record<string, PaidHours>
+    hours: Record<string, PaidHours & { reason: string }>
     extras: ExtraItem[]
     /** Total on screen, to detect data that changed in the meantime */
     expectedTotal: number
@@ -205,7 +205,8 @@ export async function saveLiquidation(
     if (data.shifts.some((s) => !input.hours[s.id])) return { error: "Hay guardias nuevas en el período. Actualiza la página y revisa el total." }
 
     const shifts = data.shifts.map((shift) => {
-        const { hours, rate, holidayPercent } = input.hours[shift.id]
+        const { hours, rate, holidayPercent, reason } = input.hours[shift.id]
+        const edited = hours !== paidHours(shift)
         return {
             date: formatDateOnly(shift.shift_date),
             label: SHIFT_TYPES.find((st) => st.value === shift.shift_category)?.label ?? shift.shift_category,
@@ -214,12 +215,14 @@ export async function saveLiquidation(
             hours,
             rate,
             holidayPercent,
-            edited: hours !== paidHours(shift),
+            edited,
+            ...(edited && { reason: String(reason ?? "").trim().slice(0, 200) }),
         }
     })
     if (input.mode !== "admissions") {
         for (const s of shifts) {
             if (!Number.isFinite(s.hours) || s.hours < 0) return { error: "Hay horas vacías o negativas" }
+            if (s.edited && !s.reason) return { error: `Escribe el motivo del cambio de horas en la guardia del ${s.date} (${s.label})` }
             if (!isValidRate(s.rate) || !isValidRate(s.holidayPercent)) return { error: `Revisa el valor y el % de feriado de la guardia del ${s.date}` }
             if (s.hours > 0 && !s.rate) return { error: `Falta el valor de la hora en la guardia del ${s.date} (${s.label})` }
         }

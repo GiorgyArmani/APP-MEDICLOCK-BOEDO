@@ -57,6 +57,7 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
     const generalValue = (key: string) => values.find((v) => v.key === key)?.value?.toString() ?? ""
     const [admissionRate, setAdmissionRate] = useState(generalValue(ADMISSION_KEY))
     const [editedHours, setEditedHours] = useState<Record<string, string>>({})
+    const [reasons, setReasons] = useState<Record<string, string>>({})
     const [editedRates, setEditedRates] = useState<Record<string, string>>({})
     // Surcharge of the shifts marked as holiday
     const [holidays, setHolidays] = useState<Record<string, string | undefined>>({})
@@ -68,11 +69,13 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
     const rows = shifts.map((shift) => {
         const worked = workedHours(shift.clock_in, shift.clock_out)
         const scheduled = scheduledHours(shift.shift_hours)
-        const value = editedHours[shift.id] ?? String(paidHours(shift))
+        const calculated = paidHours(shift)
+        const value = editedHours[shift.id] ?? String(calculated)
         const warnings = [
             !shift.clock_in ? "Sin entrada" : !shift.clock_out ? "Sin salida" : null,
             scheduled !== null && worked > scheduled + 1 ? "Salida tardía: no suma horas" : null,
             losesFirstHour(shift) ? "Más de 35 min tarde: se descuenta la hora" : null,
+            shift.emergency_assigned_at ? `Asignada por emergencia a las ${formatTime(shift.emergency_assigned_at)}` : null,
             leftEarly(shift) ? "Salió antes: solo horas completas" : null,
         ].filter(Boolean)
         const rateValue = editedRates[shift.id] ?? generalValue(shift.shift_category)
@@ -82,6 +85,7 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
             label: shiftLabel(shift.shift_category),
             value,
             hours: Number(value),
+            edited: Number(value) !== calculated,
             rateValue,
             rate: Number(rateValue),
             holiday,
@@ -129,6 +133,7 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                     hours: r.value === "" ? NaN : r.hours,
                     rate: r.rate,
                     holidayPercent: r.holiday === "" ? NaN : r.holidayPercent,
+                    reason: reasons[r.shift.id] ?? "",
                 }])),
                 extras: parsedExtras,
                 expectedTotal: result.total,
@@ -194,7 +199,7 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                     <Card>
                         <CardHeader>
                             <CardTitle>Horas cumplidas</CardTitle>
-                            <CardDescription>Se pagan horas completas del turno, sin extras. Con más de 35 minutos de tardanza no se paga la hora en que llegó tarde. Puedes cambiar las horas y el valor de cada guardia, y marcar las que fueron en feriado.</CardDescription>
+                            <CardDescription>Se pagan horas completas del turno, sin extras. Con más de 35 minutos de tardanza no se paga la hora en que llegó tarde. Puedes cambiar las horas (con un motivo) y el valor de cada guardia, y marcar las que fueron en feriado.</CardDescription>
                         </CardHeader>
                         <CardContent>
                             {rows.length === 0 ? (
@@ -226,6 +231,16 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                                                     <TableCell className="whitespace-normal">
                                                         <p className="font-medium text-slate-900">{label}</p>
                                                         {notes.length > 0 && <p className="text-xs font-medium text-amber-700">{notes.join(" · ")}</p>}
+                                                        {row.edited && (
+                                                            <Input
+                                                                aria-label={`Motivo del cambio de horas del ${name}`}
+                                                                placeholder="Motivo del cambio"
+                                                                maxLength={200}
+                                                                className="mt-1.5 h-8 min-w-0"
+                                                                value={reasons[shift.id] ?? ""}
+                                                                onChange={(e) => setReasons({ ...reasons, [shift.id]: e.target.value })}
+                                                            />
+                                                        )}
                                                     </TableCell>
                                                     <TableCell className="text-right">
                                                         <Input

@@ -1,6 +1,7 @@
 "use server"
 
 import { getSupabaseServerClient, getSupabaseAdminClient } from "@/lib/supabase/server"
+import { getCurrentDoctor } from "@/lib/actions/auth"
 import { revalidatePath } from "next/cache"
 import type { ShiftStatus, DoctorRole, Shift, ShiftInsert, Doctor, ShiftEventInsert, NotificationInsert } from "@/lib/supabase/types"
 import { notifyAssignment } from "@/lib/notifications/assignment"
@@ -8,7 +9,7 @@ import { notifyFreeShift } from "@/lib/notifications/in-app"
 import { format, parseISO, subDays, addDays } from "date-fns"
 import { shiftsOverlap } from "@/lib/utils"
 import { getArgentinaValidationDates, parseShiftDateTime, getMinutesDiffFromNow } from "@/lib/utils/date-utils"
-import { LATE_GRACE_MINUTES, scheduledHours } from "@/lib/utils/liquidation"
+import { expectedArrival, LATE_GRACE_MINUTES, scheduledHours } from "@/lib/utils/liquidation"
 import { checkGeofence, type GeoCoords } from "@/lib/geo/geofence"
 
 export async function getShifts(): Promise<Shift[]> {
@@ -495,21 +496,13 @@ export async function updateShiftStatus(shiftId: string, status: ShiftStatus, do
 
 // [MODIFIED] Use Admin Client to bypass RLS for acceptance
 export async function acceptFreeShift(shiftId: string, doctorId: string) {
-  const supabase = await getSupabaseAdminClient()
-
-  // Verify doctor role permissions first
-  // [MODIFIED] Fetch full profile once to reuse and avoid shadowing
-  const { data: doctorData, error: doctorError } = await supabase
-    .from("doctors")
-    .select("*")
-    .eq("id", doctorId)
-    .single()
-
-  if (doctorError || !doctorData) {
-    return { error: "No se pudo verificar el perfil del médico" }
+  // The admin client skips RLS, so the session is checked here: everyone takes shifts only for themselves
+  const doctorProfile: Doctor | null = await getCurrentDoctor()
+  if (!doctorProfile || doctorProfile.id !== doctorId) {
+    return { error: "No autorizado" }
   }
 
-  const doctorProfile = doctorData as Doctor
+  const supabase = await getSupabaseAdminClient()
   // Role check removed as per new requirements
 
   // Get shift to check pool requirements
@@ -912,16 +905,17 @@ export async function clockIn(shiftId: string, doctorId: string, coords?: GeoCoo
         return { error: "El turno ya terminó. Ya no puede marcar entrada." }
       }
 
-      if (diffMinutes >= 0 && diffMinutes <= 15) {
+      const lateMinutes = getMinutesDiffFromNow(new Date(expectedArrival(shift)))
+      if (lateMinutes <= 15) {
         returnMessage = "Entrada registrada dentro del tiempo permitido."
-      } else if (diffMinutes > 15 && diffMinutes < 30) {
+      } else if (lateMinutes < 30) {
         eventType = "clock_in_late"
         notesForEvent = "Entrada con tardanza"
         returnMessage = "Entrada registrada con tardanza."
-      } else if (diffMinutes >= 30) {
+      } else {
         eventType = "clock_in_severe_late"
         notesForEvent = "Entrada con tardanza severa"
-        returnMessage = diffMinutes > LATE_GRACE_MINUTES
+        returnMessage = lateMinutes > LATE_GRACE_MINUTES
           ? "Entrada registrada con más de 35 minutos de tardanza: no se paga la hora en que llegaste tarde."
           : "Entrada registrada con tardanza severa."
       }

@@ -1,6 +1,13 @@
 export type LiquidationMode = "hours" | "admissions" | "both"
 
-type TimedShift = { shift_date: string; shift_hours: string; clock_in: string | null; clock_out: string | null }
+type TimedShift = {
+    shift_date: string
+    shift_hours: string
+    clock_in: string | null
+    clock_out: string | null
+    /** Set by the database when the shift was assigned already started to a doctor coming from the previous one */
+    emergency_assigned_at?: string | null
+}
 
 const HOUR_MS = 3_600_000
 /** Up to this delay the shift is paid from its start; past it, the first hour is lost */
@@ -13,9 +20,13 @@ export const EARLY_EXIT_GRACE_MINUTES = 10
 export const shiftStart = (shift: Pick<TimedShift, "shift_date" | "shift_hours">) =>
     new Date(`${shift.shift_date}T${String(parseInt(shift.shift_hours, 10)).padStart(2, "0")}:00:00-03:00`).getTime()
 
+/** Moment from which lateness counts */
+export const expectedArrival = (shift: Pick<TimedShift, "shift_date" | "shift_hours" | "emergency_assigned_at">) =>
+    shift.emergency_assigned_at ? new Date(shift.emergency_assigned_at).getTime() : shiftStart(shift)
+
 export function losesFirstHour(shift: TimedShift): boolean {
     if (!shift.clock_in || scheduledHours(shift.shift_hours) === null) return false
-    return new Date(shift.clock_in).getTime() - shiftStart(shift) > LATE_GRACE_MINUTES * 60_000
+    return new Date(shift.clock_in).getTime() - expectedArrival(shift) > LATE_GRACE_MINUTES * 60_000
 }
 
 export function leftEarly(shift: TimedShift): boolean {

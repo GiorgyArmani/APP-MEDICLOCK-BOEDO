@@ -1,5 +1,5 @@
 import type { AdmissionOrigin, Shift, Doctor } from "@/lib/supabase/types"
-import { formatMoney, holidayAmount, hoursAmount, paidHours, summarizeHours, type calculateLiquidation, type ExtraItem, type LiquidationMode, type PaidHours } from "./liquidation"
+import { expectedArrival, formatMoney, holidayAmount, hoursAmount, paidHours, summarizeHours, type calculateLiquidation, type ExtraItem, type LiquidationMode, type PaidHours } from "./liquidation"
 import { parseShiftDateTime, parseUTCDate, ARG_TIMEZONE } from "./date-utils"
 
 export interface ShiftExportData {
@@ -30,10 +30,9 @@ export function getPresentismo(shift: Shift): string {
 
     if (isNaN(startHour)) return "A tiempo"
 
-    const scheduledStart = parseShiftDateTime(shift.shift_date, startHourStr)
     const clockInTime = parseUTCDate(shift.clock_in)
     
-    const diffMinutes = (clockInTime.getTime() - scheduledStart.getTime()) / (1000 * 60)
+    const diffMinutes = (clockInTime.getTime() - expectedArrival(shift)) / (1000 * 60)
 
     if (diffMinutes <= 15) return "A tiempo"
     if (diffMinutes > 15 && diffMinutes < 30) return "Tardanza"
@@ -473,7 +472,7 @@ export interface LiquidationPDFData {
     period: string
     mode: LiquidationMode
     admissionRate: number
-    shifts: ({ date: string; label: string; clockIn: string; clockOut: string; edited: boolean } & PaidHours)[]
+    shifts: ({ date: string; label: string; clockIn: string; clockOut: string; edited: boolean; reason?: string } & PaidHours)[]
     admissions: { date: string; patient: string; document: string; origin: string }[]
     extras: ExtraItem[]
     result: ReturnType<typeof calculateLiquidation>
@@ -555,10 +554,10 @@ export async function generateLiquidationPDF(data: LiquidationPDFData, issuedAt:
                 s.holidayPercent > 0 ? `+${s.holidayPercent.toLocaleString("es-AR")}%` : "", formatMoney(hoursAmount(s) + holidayAmount(s)),
             ]),
         )
-        if (data.shifts.some((s) => s.edited)) {
-            doc.setFontSize(8)
-            doc.setTextColor(100, 116, 139)
-            doc.text("* Horas corregidas manualmente al liquidar", 14, nextY() - 5)
+        const edited = data.shifts.filter((s) => s.edited)
+        if (edited.length > 0) {
+            // Liquidations saved before the reason existed show a dash
+            detail("* Horas corregidas manualmente al liquidar", ["Fecha", "Guardia", "Motivo"], edited.map((s) => [s.date, s.label, s.reason || "—"]))
         }
     }
     if (data.mode !== "hours" && data.admissions.length > 0) {
