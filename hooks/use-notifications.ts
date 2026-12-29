@@ -5,6 +5,7 @@ import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { createClient } from "@/lib/supabase/client"
 import type { Notification } from "@/lib/supabase/types"
 import { playNotificationSound } from "@/lib/utils/notification-sound"
+import { withoutRepeatedNotices } from "@/lib/utils/notifications"
 
 export function useNotifications(doctorId?: string, recipientRole?: string) {
     const [notifications, setNotifications] = useState<Notification[]>([])
@@ -38,14 +39,15 @@ export function useNotifications(doctorId?: string, recipientRole?: string) {
                 return
             }
 
-            const { data, error } = await query
+            const { data: rows, error } = await query
 
             if (error) {
                 console.error("Error fetching notifications:", error)
                 return
             }
 
-            if (data) {
+            if (rows) {
+                const data = withoutRepeatedNotices(rows as Notification[])
                 // Check for new notifications
                 if (data.length > 0 && lastNotificationId && data[0].id !== lastNotificationId) {
                     // New notification arrived!

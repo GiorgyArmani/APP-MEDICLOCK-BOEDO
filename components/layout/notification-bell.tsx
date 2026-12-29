@@ -115,7 +115,8 @@ export function NotificationBell({ doctorId, recipientRole }: NotificationBellPr
                                         <p className="text-sm font-medium leading-tight">
                                             {notification.type === "free_shift_available" && t("notifications.freeShift")}
                                             {notification.type === "new_chat_message" && t("notifications.newMessage")}
-                                            {notification.type === "shift_transferred" && t("notifications.shiftTransferred")}
+                                            {notification.type === "shift_transferred" &&
+                                                t(notification.doctor_id ? "notifications.shiftTransferred" : "notifications.shiftTransferredAdmin")}
                                         </p>
                                         <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
                                             {notification.message}

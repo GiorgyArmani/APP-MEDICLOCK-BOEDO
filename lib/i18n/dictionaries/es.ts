@@ -104,6 +104,7 @@ export const es = {
     freeShift: "🆓 Nueva Guardia Libre",
     newMessage: "💬 Nuevo Mensaje",
     shiftTransferred: "🔁 Te transfirieron una guardia",
+    shiftTransferredAdmin: "🔁 Guardia transferida",
   },
   shift: {
     statusNew: "Nueva",
@@ -376,6 +377,7 @@ export const es = {
       login: "Ingresar",
       cta: "Solicitar acceso",
       menu: "Menú principal",
+      install: "Instalar la app",
     },
     hero: {
       badge: "Beta cerrada · Buenos Aires",
@@ -475,6 +477,11 @@ export const es = {
       body: "Estamos sumando instituciones a la beta cerrada. Escríbenos y te mostramos MediClock con los datos de tu equipo.",
       button: "Solicitar acceso",
       secondary: "Ya tengo cuenta",
+    },
+    install: {
+      title: "Lleva MediClock en tu celular",
+      body: "Instálala en cuatro pasos, en iPhone o Android, y recibe un aviso cuando tengas que marcar la entrada y la salida.",
+      button: "Ver cómo instalarla",
     },
     footer: {
       tagline: "Gestión de guardias médicas para clínicas y hospitales de Latinoamérica.",

@@ -31,6 +31,7 @@ import { LanguageSwitcher } from "@/components/language-switcher"
 import { useT } from "@/lib/i18n/language-provider"
 import type { TPath } from "@/lib/i18n/dictionaries"
 import { cn } from "@/lib/utils"
+import { installScreens } from "@/components/install/install-screens"
 import {
   AdminWeekMock,
   BrowserFrame,
@@ -574,6 +575,38 @@ function Features() {
   )
 }
 
+/* ───────────────────────── Install the app ───────────────────────── */
+
+// Last frame of the guide: the reminder arriving on the phone
+const ReminderScreen = installScreens.ios[3][3]
+
+function InstallApp() {
+  const t = useT()
+  return (
+    <section className="px-4 pb-20 sm:px-6 sm:pb-28 lg:px-8">
+      <div className="mx-auto grid max-w-6xl items-center gap-10 overflow-hidden rounded-3xl border border-slate-200/80 bg-white px-6 pt-12 sm:px-12 md:grid-cols-[1fr_auto] md:gap-16">
+        <div className="md:pb-12">
+          <h2 className="text-3xl font-bold tracking-tight text-slate-900 text-balance sm:text-4xl">{t("landing.install.title")}</h2>
+          <p className="mt-4 max-w-lg text-lg leading-relaxed text-slate-600">{t("landing.install.body")}</p>
+          <Button asChild size="lg" className="mt-8 h-12 px-6 text-base font-semibold">
+            <Link href="/instalar">
+              {t("landing.install.button")}
+              <ArrowRight className="ml-1 h-4 w-4" aria-hidden />
+            </Link>
+          </Button>
+        </div>
+        <div aria-hidden className="mx-auto h-[300px]">
+          <PhoneFrame>
+            <div className="relative h-[430px] overflow-hidden">
+              <ReminderScreen />
+            </div>
+          </PhoneFrame>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 /* ───────────────────────── CTA + footer ───────────────────────── */
 
 function FinalCta() {
@@ -629,6 +662,7 @@ function Footer() {
             <li><a href="#como-funciona" className={linkClass}>{t("landing.nav.howItWorks")}</a></li>
             <li><a href="#roles" className={linkClass}>{t("landing.nav.roles")}</a></li>
             <li><a href="#funciones" className={linkClass}>{t("landing.nav.features")}</a></li>
+            <li><Link href="/instalar" className={linkClass}>{t("landing.nav.install")}</Link></li>
           </ul>
         </div>
         <div>
@@ -668,6 +702,7 @@ export function LandingPage() {
         <FeatureTour />
         <Roles />
         <Features />
+        <InstallApp />
         <FinalCta />
       </main>
       <Footer />

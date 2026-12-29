@@ -106,6 +106,7 @@ export const en: Dictionary = {
     freeShift: "🆓 New Free Shift",
     newMessage: "💬 New Message",
     shiftTransferred: "🔁 A shift was transferred to you",
+    shiftTransferredAdmin: "🔁 Shift transferred",
   },
   shift: {
     statusNew: "New",
@@ -378,6 +379,7 @@ export const en: Dictionary = {
       login: "Sign in",
       cta: "Request access",
       menu: "Main menu",
+      install: "Install the app",
     },
     hero: {
       badge: "Closed beta · Buenos Aires",
@@ -477,6 +479,11 @@ export const en: Dictionary = {
       body: "We are onboarding institutions to the closed beta. Write to us and we will show you MediClock with your team's data.",
       button: "Request access",
       secondary: "I already have an account",
+    },
+    install: {
+      title: "Take MediClock on your phone",
+      body: "Install it in four steps, on iPhone or Android, and get a reminder when it is time to check in and check out.",
+      button: "See how to install it",
     },
     footer: {
       tagline: "Medical shift management for clinics and hospitals in Latin America.",
