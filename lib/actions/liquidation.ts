@@ -2,6 +2,7 @@
 
 import { getSupabaseAdminClient } from "@/lib/supabase/server"
 import { getCurrentDoctor } from "@/lib/actions/auth"
+import { parseAdmission, type AdmissionInput } from "@/lib/utils/admission"
 import { ARG_TIMEZONE, getArgentinaTodayString } from "@/lib/utils/date-utils"
 import { doctorNameFields } from "@/lib/utils/names"
 import { toWhatsAppNumber } from "@/lib/utils/phone"
@@ -36,6 +37,12 @@ const SUMMARY_COLUMNS = "id, doctor_id, doctor_name, period_from, period_to, mod
 async function requireBilling() {
     const user = await getCurrentDoctor()
     return user?.role === "administrator" || user?.role === "honorarios" ? user : null
+}
+
+/** Removing admissions and reopening shifts is up to administrators, not billing. */
+async function requireAdmin() {
+    const user = await getCurrentDoctor()
+    return user?.role === "administrator" ? user : null
 }
 
 export async function getBillingValues(): Promise<{ values: BillingValue[]; error?: string }> {
@@ -145,7 +152,7 @@ export async function getLiquidationData(doctorId: string, from: string, to: str
 
 /** Lets the doctor correct the admissions of a shift that was already closed. */
 export async function reopenShift(shiftId: string) {
-    const user = await requireBilling()
+    const user = await requireAdmin()
     if (!user) return { error: "No autorizado" }
 
     const supabase = await getSupabaseAdminClient()
@@ -160,6 +167,91 @@ export async function reopenShift(shiftId: string) {
     await supabase.from("shift_events").insert({ shift_id: shiftId, event_type: "reopened", doctor_id: user.id })
 
     revalidatePath("/honorarios/liquidation")
+    revalidatePath("/admin", "layout")
+    revalidatePath("/dashboard/closing")
+    return { success: true }
+}
+
+const describeAdmission = (a: Pick<ShiftAdmission, "patient_name" | "document_number" | "origin">) =>
+    `${a.patient_name} (${a.document_number}, ${ADMISSION_ORIGIN_LABELS[a.origin]})`
+
+/** Adds an admission, or corrects it when admissionId is given. Unlike the doctor, billing can do it on closed shifts. */
+export async function saveAdmission(shiftId: string, input: AdmissionInput, admissionId?: string) {
+    const user = await requireBilling()
+    if (!user) return { error: "No autorizado" }
+    const parsed = parseAdmission(input)
+    if (parsed.error !== undefined) return { error: parsed.error }
+
+    const supabase = await getSupabaseAdminClient()
+    const { data: shift } = await supabase.from("shifts").select("doctor_id, status, shift_date").eq("id", shiftId).single()
+    if (!shift?.doctor_id || shift.status !== "confirmed" || shift.shift_date > getArgentinaTodayString()) {
+        return { error: "Selecciona una guardia confirmada que ya haya comenzado" }
+    }
+
+    let previous: ShiftAdmission | null = null
+    if (admissionId) {
+        const { data } = await supabase.from("shift_admissions").select("*").eq("id", admissionId).eq("shift_id", shiftId).single()
+        if (!data) return { error: "La internación ya no existe. Actualiza la página." }
+        previous = data
+    }
+
+    const { error } = previous
+        ? await supabase.from("shift_admissions").update(parsed.fields).eq("id", previous.id)
+        : await supabase.from("shift_admissions").insert({ shift_id: shiftId, doctor_id: shift.doctor_id, ...parsed.fields })
+    if (error) {
+        if (error.code === "23505") return { error: "Ese documento ya está registrado en esta guardia" }
+        console.error("Error saving admission:", error)
+        return { error: error.message }
+    }
+
+    const { error: eventError } = await supabase.from("shift_events").insert({
+        shift_id: shiftId,
+        event_type: previous ? "admission_edited" : "admission_added",
+        doctor_id: user.id,
+        notes: previous
+            ? `${user.full_name} corrigió una internación: ${describeAdmission(previous)} → ${describeAdmission(parsed.fields)}`
+            : `${user.full_name} agregó una internación: ${describeAdmission(parsed.fields)}`,
+    })
+    if (eventError) console.error("Error logging admission change:", eventError)
+
+    revalidatePath("/honorarios/liquidation")
+    revalidatePath("/dashboard/closing")
+    return { success: true }
+}
+
+export async function getShiftAdmissions(shiftId: string): Promise<{ admissions: ShiftAdmission[]; error?: string }> {
+    if (!(await requireAdmin())) return { admissions: [], error: "No autorizado" }
+    const supabase = await getSupabaseAdminClient()
+    const { data, error } = await supabase.from("shift_admissions").select("*").eq("shift_id", shiftId).order("created_at")
+    if (error) {
+        console.error("Error fetching shift admissions:", error)
+        return { admissions: [], error: error.message }
+    }
+    return { admissions: data }
+}
+
+export async function removeAdmission(admissionId: string) {
+    const user = await requireAdmin()
+    if (!user) return { error: "No autorizado" }
+
+    const supabase = await getSupabaseAdminClient()
+    const { data: removed, error } = await supabase.from("shift_admissions").delete().eq("id", admissionId).select().maybeSingle()
+    if (error) {
+        console.error("Error removing admission:", error)
+        return { error: error.message }
+    }
+    if (!removed) return { error: "La internación ya no existe. Actualiza la página." }
+
+    const { error: eventError } = await supabase.from("shift_events").insert({
+        shift_id: removed.shift_id,
+        event_type: "admission_removed",
+        doctor_id: user.id,
+        notes: `${user.full_name} quitó una internación: ${describeAdmission(removed)}`,
+    })
+    if (eventError) console.error("Error logging admission change:", eventError)
+
+    revalidatePath("/honorarios/liquidation")
+    revalidatePath("/dashboard/closing")
     return { success: true }
 }
 

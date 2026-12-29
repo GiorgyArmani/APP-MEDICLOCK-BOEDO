@@ -17,7 +17,7 @@ const SITE = "www.mediclock.click"
 const slideUp = "animate-in slide-in-from-bottom duration-500 motion-reduce:animate-none"
 const popIn = "animate-in fade-in zoom-in-90 duration-300 motion-reduce:animate-none"
 
-function Tap() {
+export function Tap() {
   return (
     <span className="absolute left-1/2 top-1/2 z-20 h-9 w-9 -translate-x-1/2 -translate-y-1/2">
       <span className="absolute inset-0 animate-ping rounded-full bg-amber-400/40 motion-reduce:animate-none" />

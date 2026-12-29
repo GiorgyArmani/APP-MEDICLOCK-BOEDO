@@ -8,12 +8,13 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
-import { Calendar, Clock, MapPin, Edit, Trash2, UserCog, CheckCircle2, XCircle, Users, AlertCircle } from "lucide-react"
+import { Calendar, Clock, MapPin, Edit, Trash2, UserCog, CheckCircle2, XCircle, Users, AlertCircle, ClipboardList } from "lucide-react"
 import { ConfirmButton } from "@/components/confirm-button"
 import { SHIFT_TYPES } from "@/lib/constants/shift-types"
 import { EditShiftDialog } from "./edit-shift-dialog"
 import { ReassignShiftDialog } from "./reassign-shift-dialog"
 import { DeleteShiftDialog } from "./delete-shift-dialog"
+import { AdmissionsDialog } from "./admissions-dialog"
 import { updateShiftStatus, acceptFreeShift, clockIn, clockOut, saveDoctorNotes } from "@/lib/actions/shifts"
 import { toast } from "sonner"
 import { UserAvatar } from "@/components/layout/user-avatar"
@@ -34,6 +35,7 @@ export function AdminShiftCard({ shift, doctors, currentDoctor }: AdminShiftCard
     const [editOpen, setEditOpen] = useState(false)
     const [reassignOpen, setReassignOpen] = useState(false)
     const [deleteOpen, setDeleteOpen] = useState(false)
+    const [admissionsOpen, setAdmissionsOpen] = useState(false)
 
     const doctorId = currentDoctor?.id
 
@@ -352,6 +354,17 @@ export function AdminShiftCard({ shift, doctors, currentDoctor }: AdminShiftCard
                             <UserCog className="h-3.5 w-3.5 mr-1.5" />
                             Reasignar
                         </Button>
+                        {shift.status === "confirmed" && (
+                            <Button
+                                onClick={() => setAdmissionsOpen(true)}
+                                variant="outline"
+                                size="sm"
+                                className="h-9 flex-1 min-w-[130px] rounded-lg"
+                            >
+                                <ClipboardList className="h-3.5 w-3.5 mr-1.5" />
+                                Internaciones
+                            </Button>
+                        )}
                         <Button
                             onClick={() => setDeleteOpen(true)}
                             variant="outline"
@@ -382,6 +395,12 @@ export function AdminShiftCard({ shift, doctors, currentDoctor }: AdminShiftCard
                 shift={shift}
                 open={deleteOpen}
                 onOpenChange={setDeleteOpen}
+            />
+
+            <AdmissionsDialog
+                shift={shift}
+                open={admissionsOpen}
+                onOpenChange={setAdmissionsOpen}
             />
         </>
     )

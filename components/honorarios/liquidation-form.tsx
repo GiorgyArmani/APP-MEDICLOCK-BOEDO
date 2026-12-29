@@ -3,9 +3,10 @@
 import { useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { reopenShift, saveLiquidation, type LiquidationData } from "@/lib/actions/liquidation"
+import { saveLiquidation, type LiquidationData } from "@/lib/actions/liquidation"
 import type { Doctor } from "@/lib/supabase/types"
 import { ConfirmButton } from "@/components/confirm-button"
+import { AdmissionDialog } from "@/components/honorarios/admission-dialog"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -94,6 +95,8 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
         }
     })
     const openShifts = shifts.filter((s) => !s.closed_at).length
+    // A missing mark pays 0 hours, and a note may explain what really happened
+    const toReview = rows.filter((r) => !r.edited && (!r.shift.clock_in || !r.shift.clock_out || r.shift.doctor_notes))
 
     const parsedExtras = extras.map((e) => ({ concept: e.concept.trim(), amount: Number(e.amount) }))
     const result = calculateLiquidation({
@@ -107,16 +110,7 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
     // Past periods should be paid with the values of that moment, not with the ones after a raise
     const valuesChangedLater = values.some((v) => new Date(v.updated_at).toLocaleDateString("en-CA", { timeZone: ARG_TIMEZONE }) > to)
 
-    const handleReopen = (shiftId: string) =>
-        startTransition(async () => {
-            const reopened = await reopenShift(shiftId)
-            if (reopened.error) {
-                toast.error(`Error: ${reopened.error}`)
-                return
-            }
-            toast.success("Guardia reabierta: el médico puede corregir sus internaciones")
-            router.refresh()
-        })
+    const shiftOptions = shifts.map((s) => ({ id: s.id, label: `${formatDate(s.shift_date)} · ${shiftLabel(s.shift_category)}` }))
 
     const repeated = previous.filter((p) => paysSameThing(p.mode, mode))
 
@@ -188,6 +182,15 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                     </p>
                 )}
 
+                {withHours && toReview.length > 0 && (
+                    <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                        <span>
+                            <strong>Revisa las horas de {toReview.length === 1 ? "1 guardia" : `${toReview.length} guardias`}:</strong> falta la entrada o la salida, o el médico dejó una nota ({toReview.map((r) => formatDate(r.shift.shift_date)).join(", ")}).
+                        </span>
+                    </p>
+                )}
+
                 {valuesChangedLater && (
                     <p className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
@@ -231,6 +234,7 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                                                     <TableCell className="whitespace-normal">
                                                         <p className="font-medium text-slate-900">{label}</p>
                                                         {notes.length > 0 && <p className="text-xs font-medium text-amber-700">{notes.join(" · ")}</p>}
+                                                        {shift.doctor_notes && <p className="text-xs text-slate-700"><strong>Nota del médico:</strong> {shift.doctor_notes}</p>}
                                                         {row.edited && (
                                                             <Input
                                                                 aria-label={`Motivo del cambio de horas del ${name}`}
@@ -306,7 +310,7 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                     <Card>
                         <CardHeader>
                             <CardTitle>Internaciones ({admissions.length})</CardTitle>
-                            <CardDescription>Registradas por el médico al cerrar cada guardia.</CardDescription>
+                            <CardDescription>Las registra el médico al cerrar cada guardia. Puedes corregirlas o agregar las que falten: queda registrado quién hizo el cambio.</CardDescription>
                         </CardHeader>
                         <CardContent>
                             {admissions.length === 0 ? (
@@ -330,25 +334,14 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                                                 <TableCell className="tabular-nums">{a.document_number}</TableCell>
                                                 <TableCell>{ADMISSION_ORIGIN_LABELS[a.origin]}</TableCell>
                                                 <TableCell className="text-right">
-                                                    {shifts.some((s) => s.id === a.shift_id && s.closed_at) && (
-                                                        <ConfirmButton
-                                                            title="¿Reabrir esta guardia?"
-                                                            description="El médico podrá corregir las internaciones y deberá cerrarla de nuevo."
-                                                            confirmLabel="Reabrir"
-                                                            onConfirm={() => handleReopen(a.shift_id)}
-                                                            disabled={isPending}
-                                                            variant="ghost"
-                                                            size="sm"
-                                                        >
-                                                            Reabrir guardia
-                                                        </ConfirmButton>
-                                                    )}
+                                                    <AdmissionDialog shifts={shiftOptions} admission={a} />
                                                 </TableCell>
                                             </TableRow>
                                         ))}
                                     </TableBody>
                                 </Table>
                             )}
+                            {shifts.length > 0 && <div className="mt-4"><AdmissionDialog shifts={shiftOptions} /></div>}
                         </CardContent>
                     </Card>
                 )}

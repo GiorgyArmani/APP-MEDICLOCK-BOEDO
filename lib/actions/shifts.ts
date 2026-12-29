@@ -187,6 +187,7 @@ interface CreateShiftParams extends ShiftInsert {
 }
 
 export async function createShift(shiftData: CreateShiftParams) {
+  if ((await getCurrentDoctor())?.role !== "administrator") return { error: "No autorizado" }
   const supabase = await getSupabaseServerClient()
   const { isRecurring, recurrenceEndDate, ...baseShiftData } = shiftData
 
@@ -591,6 +592,7 @@ export async function acceptFreeShift(shiftId: string, doctorId: string) {
 }
 
 export async function updateShift(shiftId: string, updates: any) {
+  if ((await getCurrentDoctor())?.role !== "administrator") return { error: "No autorizado" }
   const supabase = await getSupabaseServerClient()
 
   const { isRecurring, recurrenceEndDate, ...shiftUpdates } = updates
@@ -763,6 +765,7 @@ function deleteErrorMessage(error: { code: string; message: string }) {
 }
 
 export async function deleteShift(shiftId: string, deleteAllFuture: boolean = false) {
+  if ((await getCurrentDoctor())?.role !== "administrator") return { error: "No autorizado" }
   console.log(`[deleteShift] Action started for shiftId: ${shiftId}, deleteAllFuture: ${deleteAllFuture}`)
   const supabase = await getSupabaseServerClient()
 

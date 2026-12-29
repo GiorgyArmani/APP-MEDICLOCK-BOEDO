@@ -15,6 +15,7 @@ import {
     ClipboardCheck,
     Clock,
     FileText,
+    GraduationCap,
     History,
     LayoutDashboard,
     LogOut,
@@ -59,6 +60,7 @@ export function AppSidebar({ doctor }: AppSidebarProps) {
                 { href: "/honorarios/doctors", label: t("nav.doctors"), icon: Users },
                 { href: "/honorarios/calendar", label: t("nav.calendar"), icon: Calendar },
                 { href: "/honorarios/reports", label: t("nav.reports"), icon: FileText },
+                { href: "/honorarios/tutorials", label: t("nav.tutorials"), icon: GraduationCap },
             ]
             : [
                 { href: "/dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
@@ -67,6 +69,7 @@ export function AppSidebar({ doctor }: AppSidebarProps) {
                 { href: "/dashboard/closing", label: t("nav.closing"), icon: ClipboardCheck },
                 { href: "/dashboard/availability", label: t("nav.availability"), icon: CalendarClock },
                 { href: "/dashboard/messages", label: t("nav.messages"), icon: MessageSquare },
+                { href: "/dashboard/tutorials", label: t("nav.tutorials"), icon: GraduationCap },
             ]
 
     // A role's home ("/admin") must not stay active on its sub-pages ("/admin/calendar").

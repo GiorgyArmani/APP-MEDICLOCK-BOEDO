@@ -2,8 +2,9 @@
 
 import { getSupabaseAdminClient, getSupabaseServerClient } from "@/lib/supabase/server"
 import { getCurrentDoctor } from "@/lib/actions/auth"
+import { parseAdmission, type AdmissionInput } from "@/lib/utils/admission"
 import { getArgentinaTodayString } from "@/lib/utils/date-utils"
-import type { AdmissionOrigin, Shift, ShiftAdmission } from "@/lib/supabase/types"
+import type { Shift, ShiftAdmission } from "@/lib/supabase/types"
 import { format, parseISO, startOfMonth, subMonths } from "date-fns"
 import { revalidatePath } from "next/cache"
 
@@ -46,15 +47,9 @@ async function getOwnOpenShift(shiftId: string) {
     return { supabase, shift, doctorId: doctor.id }
 }
 
-export async function addAdmission(
-    shiftId: string,
-    input: { patientName: string; documentNumber: string; origin: AdmissionOrigin },
-) {
-    const patientName = input.patientName.trim().replace(/\s+/g, " ")
-    const documentNumber = input.documentNumber.replace(/[\s.-]/g, "").toUpperCase()
-    if (!patientName || patientName.length > 120) return { error: "Ingresa el nombre del paciente" }
-    if (!/^[A-Z0-9]{6,15}$/.test(documentNumber)) return { error: "Número de documento inválido" }
-    if (input.origin !== "derivacion" && input.origin !== "consultorio") return { error: "Selecciona el origen" }
+export async function addAdmission(shiftId: string, input: AdmissionInput) {
+    const parsed = parseAdmission(input)
+    if (parsed.error !== undefined) return { error: parsed.error }
 
     const own = await getOwnOpenShift(shiftId)
     if (own.error !== undefined) return { error: own.error }
@@ -62,9 +57,7 @@ export async function addAdmission(
     const { error } = await own.supabase.from("shift_admissions").insert({
         shift_id: shiftId,
         doctor_id: own.doctorId,
-        patient_name: patientName,
-        document_number: documentNumber,
-        origin: input.origin,
+        ...parsed.fields,
     })
     if (error) {
         if (error.code === "23505") return { error: "Ese documento ya está registrado en esta guardia" }
