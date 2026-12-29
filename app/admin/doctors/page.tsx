@@ -3,7 +3,7 @@ import { getCurrentDoctor } from "@/lib/actions/auth"
 import { getDoctors } from "@/lib/actions/doctors"
 import { getShifts } from "@/lib/actions/shifts"
 import { Users } from "lucide-react"
-import { CreateHonorariosDialog } from "@/components/admin/create-honorarios-dialog"
+import { InviteUserDialog } from "@/components/admin/invite-user-dialog"
 import { DoctorsGrid } from "@/components/admin/doctors-grid"
 
 export default async function DoctorsPage() {
@@ -31,7 +31,7 @@ export default async function DoctorsPage() {
                         <Users className="h-5 w-5" />
                         {doctors.length} usuarios registrados
                     </span>
-                    <CreateHonorariosDialog />
+                    <InviteUserDialog />
                 </div>
             </div>
 

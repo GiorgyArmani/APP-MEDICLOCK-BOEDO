@@ -536,12 +536,7 @@ function Roles() {
                 <ChevronRight className="ml-1 h-4 w-4" aria-hidden />
               </Link>
             </Button>
-            <Link
-              href="/signup"
-              className="relative mt-3 rounded text-center text-sm text-slate-300 underline-offset-4 transition-colors hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {t("landing.roles.doctorNote")}
-            </Link>
+            <p className="relative mt-3 text-center text-sm text-slate-300">{t("landing.roles.doctorNote")}</p>
           </article>
 
           {lightCard(light[1])}

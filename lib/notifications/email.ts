@@ -242,16 +242,16 @@ export async function sendRecurringShiftAssignmentEmail(
 
 
 /**
- * Send welcome email to new doctor
+ * Send the invitation with the link to set the password
  */
-export async function sendWelcomeEmail(
+export async function sendInvitationEmail(
   email: string,
   fullName: string,
-  role: string
+  passwordLink: string
 ) {
   return await sendEmail(
     email,
-    `Bienvenido a Medi Clock, ${fullName}`,
+    `${fullName}, te invitaron a Medi Clock`,
     `
         <!DOCTYPE html>
         <html>
@@ -262,8 +262,6 @@ export async function sendWelcomeEmail(
               .container { max-width: 600px; margin: 0 auto; padding: 0; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
               .header { background: #2563eb; color: white; padding: 24px; text-align: center; }
               .content { padding: 32px; background: #f8fafc; }
-              .welcome-box { background: white; padding: 24px; border-radius: 12px; border-bottom: 4px solid #2563eb; margin: 24px 0; text-align: center; }
-              .role-badge { background: #e0e7ff; color: #3730a3; padding: 4px 12px; border-radius: 16px; font-weight: 600; font-size: 14px; }
               .button { display: inline-block; background: #2563eb; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; margin-top: 8px; text-align: center; }
               .footer { text-align: center; padding: 24px; color: #94a3b8; font-size: 13px; background: white; border-top: 1px solid #e2e8f0; }
             </style>
@@ -271,29 +269,19 @@ export async function sendWelcomeEmail(
           <body>
             <div class="container">
               <div class="header">
-                <h1 style="margin: 0; font-size: 24px;">👋 ¡Bienvenido a Medi Clock!</h1>
+                <h1 style="margin: 0; font-size: 24px;">👋 Te invitaron a Medi Clock</h1>
               </div>
               <div class="content">
                 <p>Hola <strong>${fullName}</strong>,</p>
-                <p>Tu cuenta ha sido creada exitosamente. Ahora eres parte de nuestro sistema de gestión de guardias.</p>
-                
-                <div class="welcome-box">
-                  <p style="margin-bottom: 16px; font-size: 18px;">Tu rol asignado es:</p>
-                  <span class="role-badge">${role.toUpperCase()}</span>
-                </div>
+                <p>La administración creó tu cuenta en <strong>Medi Clock</strong>, el sistema de gestión de guardias. Para entrar, primero crea tu contraseña:</p>
 
-                <p>Con Medi Clock podrás:</p>
-                <ul>
-                  <li>Ver tus guardias asignadas</li>
-                  <li>Recibir notificaciones de nuevas guardias</li>
-                  <li>Aceptar guardias libres disponibles para tu rol</li>
-                </ul>
-                
-                <div style="text-align: center; margin-top: 32px;">
-                  <a href="${process.env.NEXT_PUBLIC_SITE_URL || 'https://mediclock.click'}/login" class="button">
-                    Ingresar al Sistema
+                <div style="text-align: center; margin: 32px 0;">
+                  <a href="${passwordLink}" class="button">
+                    Crear mi contraseña
                   </a>
                 </div>
+
+                <p style="font-size: 14px; color: #64748b;">Si el enlace venció, pide uno nuevo con este mismo correo en <a href="${process.env.NEXT_PUBLIC_SITE_URL || 'https://mediclock.click'}/forgot-password">¿Olvidaste tu contraseña?</a></p>
               </div>
               <div class="footer">
                 <p>Este es un correo automático de Medi Clock.</p>

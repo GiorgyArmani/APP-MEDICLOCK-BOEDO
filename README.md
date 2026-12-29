@@ -66,7 +66,7 @@ Open [http://localhost:3000](http://localhost:3000) to see the application.
 
 ### For Doctors
 
-1. Sign up at `/signup` with your email and select your role
+1. Open the invitation email sent by an administrator (Médicos → Invitar usuario) and set your password
 2. Log in at `/login`
 3. View your assigned shifts in the dashboard
 4. Accept or reject pending shifts

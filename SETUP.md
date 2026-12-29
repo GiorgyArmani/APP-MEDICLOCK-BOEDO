@@ -45,9 +45,12 @@ npm run dev
 
 ### 5. Crear Usuario Administrador
 
-1. Regístrate en `/signup` con el rol "Administrador"
-2. Ve a Supabase Dashboard → Authentication → Users
-3. Confirma el email del usuario manualmente si es necesario
+La plataforma es cerrada: no hay registro público.
+
+1. En Supabase Dashboard → Authentication → Users, crea el primer usuario con "Auto Confirm User"
+2. En la tabla `doctors`, agrega su fila con el mismo `id` y `role = administrator`
+3. Ese administrador invita al resto desde Médicos → Invitar usuario
+4. En Authentication, desactiva "Allow new users to sign up": si queda activo, cualquiera puede crear una cuenta sin pasar por la app
 
 ## Estructura de Roles
 

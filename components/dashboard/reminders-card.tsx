@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, useTransition } from "react"
+import Link from "next/link"
 import { savePushSubscription } from "@/lib/actions/push"
 import { Button } from "@/components/ui/button"
 import { useT } from "@/lib/i18n/language-provider"
@@ -69,6 +70,9 @@ export function RemindersCard() {
             </div>
             {state === "ask" && (
                 <Button className="h-11 rounded-xl" onClick={handleEnable} disabled={isPending}>{t("reminders.enable")}</Button>
+            )}
+            {state === "install" && (
+                <Button asChild className="h-11 rounded-xl"><Link href="/instalar">{t("reminders.howTo")}</Link></Button>
             )}
         </section>
     )
