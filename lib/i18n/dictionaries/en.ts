@@ -113,6 +113,7 @@ export const en: Dictionary = {
     newMessage: "💬 New Message",
     shiftTransferred: "🔁 A shift was transferred to you",
     shiftTransferredAdmin: "🔁 Shift transferred",
+    documentsReady: "📄 New doctor with documents",
   },
   shift: {
     statusNew: "New",

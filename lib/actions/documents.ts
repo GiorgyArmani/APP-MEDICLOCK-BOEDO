@@ -7,6 +7,7 @@ import {
     DOCUMENT_KINDS,
     DOCUMENT_LABELS,
     DOCUMENTS_BUCKET,
+    DOCUMENTS_READY_NOTICE,
     DOCUMENTS_REQUIRED_SINCE,
     type DoctorDocument,
     type DocumentKind,
@@ -87,12 +88,48 @@ export async function hasPendingDocuments() {
     const doctor = await getCurrentDoctor()
     if (doctor?.role !== "doctor") return false
 
+    // A storage failure must not keep doctors from clocking in
+    return (await hasEveryDocument(doctor.id)) === false
+}
+
+/** null when the storage does not answer */
+async function hasEveryDocument(doctorId: string) {
     const supabase = await getSupabaseAdminClient()
-    const { data: files, error } = await supabase.storage.from(DOCUMENTS_BUCKET).list(doctor.id)
+    const { data: files, error } = await supabase.storage.from(DOCUMENTS_BUCKET).list(doctorId)
     if (error) {
-        // A storage failure must not keep doctors from clocking in
         console.error("Error checking documents:", error)
-        return false
+        return null
     }
-    return DOCUMENT_KINDS.some((kind) => !files.some((f) => f.name === kind))
+    return DOCUMENT_KINDS.every((kind) => files.some((f) => f.name === kind))
+}
+
+/** Tells every billing account, once, that the logged-in new doctor uploaded everything. Called after each upload. */
+export async function notifyDocumentsReady() {
+    const doctor = await getCurrentDoctor()
+    if (doctor?.role !== "doctor" || doctor.created_at < DOCUMENTS_REQUIRED_SINCE) return
+    if (!(await hasEveryDocument(doctor.id))) return
+
+    const supabase = await getSupabaseAdminClient()
+    // The email identifies the doctor: replacing a document later must not announce them again
+    const { data: previous, error: previousError } = await supabase
+        .from("notifications")
+        .select("id")
+        .eq("type", DOCUMENTS_READY_NOTICE)
+        .like("message", `%(${doctor.email})%`)
+        .limit(1)
+    const { data: recipients, error: recipientsError } = await supabase.from("doctors").select("id").eq("role", "honorarios")
+    if (previousError || recipientsError) {
+        console.error("Error preparing documents notice:", previousError ?? recipientsError)
+        return
+    }
+    if (previous.length > 0 || recipients.length === 0) return
+
+    const { error } = await supabase.from("notifications").insert(
+        recipients.map(({ id }) => ({
+            type: DOCUMENTS_READY_NOTICE,
+            message: `${doctor.full_name} (${doctor.email}) subió sus documentos. Revísalos y crea su usuario de GECLISA.`,
+            doctor_id: id,
+        })),
+    )
+    if (error) console.error("Error notifying documents:", error)
 }

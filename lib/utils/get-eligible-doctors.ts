@@ -3,6 +3,7 @@
  * Filters out doctors who:
  * - Already have a shift at the same date
  * - Are the doctor who rejected the shift
+ * Billing accounts live in the same table but do not take shifts
  */
 
 import { getSupabaseAdminClient } from "@/lib/supabase/server"
@@ -17,6 +18,7 @@ export async function getEligibleDoctors(
     const { data: allDoctors, error: doctorsError } = await supabase
         .from("doctors")
         .select("id")
+        .neq("role", "honorarios")
 
     if (doctorsError || !allDoctors) {
         console.error("Error fetching doctors:", doctorsError)

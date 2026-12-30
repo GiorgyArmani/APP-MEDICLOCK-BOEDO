@@ -111,6 +111,7 @@ export const es = {
     newMessage: "💬 Nuevo Mensaje",
     shiftTransferred: "🔁 Te transfirieron una guardia",
     shiftTransferredAdmin: "🔁 Guardia transferida",
+    documentsReady: "📄 Médico nuevo con documentos",
   },
   shift: {
     statusNew: "Nueva",

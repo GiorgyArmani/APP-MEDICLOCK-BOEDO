@@ -13,6 +13,9 @@ export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
 /** Doctors registered from this day on must upload everything before using the panel; for earlier ones it is optional. */
 export const DOCUMENTS_REQUIRED_SINCE = "2026-12-30"
 
+/** Notice for billing: a new doctor uploaded everything, so the GECLISA user can be created. */
+export const DOCUMENTS_READY_NOTICE = "doctor_documents_ready"
+
 export interface DoctorDocument {
     kind: DocumentKind
     mimeType: string

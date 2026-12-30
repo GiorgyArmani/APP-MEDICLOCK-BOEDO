@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { createDocumentUpload } from "@/lib/actions/documents"
+import { createDocumentUpload, notifyDocumentsReady } from "@/lib/actions/documents"
 import { createClient } from "@/lib/supabase/client"
 import {
     DOCUMENT_EXTENSIONS,
@@ -41,6 +41,8 @@ export function DocumentUploader({ documents }: { documents: DoctorDocument[] })
                 .storage.from(DOCUMENTS_BUCKET)
                 .uploadToSignedUrl(permission.path, permission.token, file, { contentType: file.type })
             if (error) throw error
+            // The document is already saved: a failed notice must not look like a failed upload
+            await notifyDocumentsReady().catch((e) => console.error("Error notifying documents:", e))
             toast.success(t("documents.uploaded"))
             router.refresh()
         } catch (error) {

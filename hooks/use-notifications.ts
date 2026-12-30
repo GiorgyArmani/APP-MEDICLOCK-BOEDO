@@ -5,6 +5,7 @@ import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { createClient } from "@/lib/supabase/client"
 import type { Notification } from "@/lib/supabase/types"
 import { playNotificationSound } from "@/lib/utils/notification-sound"
+import { DOCUMENTS_READY_NOTICE } from "@/lib/utils/documents"
 import { withoutRepeatedNotices } from "@/lib/utils/notifications"
 
 export function useNotifications(doctorId?: string, recipientRole?: string) {
@@ -38,6 +39,9 @@ export function useNotifications(doctorId?: string, recipientRole?: string) {
                 setLoading(false)
                 return
             }
+
+            // Billing used to receive every free shift: those old notices stay hidden
+            if (recipientRole === "honorarios") query = query.eq("type", DOCUMENTS_READY_NOTICE)
 
             const { data: rows, error } = await query
 

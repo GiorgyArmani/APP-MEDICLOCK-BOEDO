@@ -19,6 +19,7 @@ import { useEffect, useCallback } from "react"
 import { getCurrentDoctor } from "@/lib/actions/auth"
 import type { Doctor } from "@/lib/supabase/types"
 import { useLanguage } from "@/lib/i18n/language-provider"
+import { DOCUMENTS_READY_NOTICE } from "@/lib/utils/documents"
 
 interface NotificationBellProps {
     doctorId?: string
@@ -51,6 +52,11 @@ export function NotificationBell({ doctorId, recipientRole }: NotificationBellPr
             } else {
                 router.push("/dashboard/messages")
             }
+            return
+        }
+
+        if (notification.type === DOCUMENTS_READY_NOTICE) {
+            router.push("/honorarios/doctors")
             return
         }
 
@@ -114,6 +120,7 @@ export function NotificationBell({ doctorId, recipientRole }: NotificationBellPr
                                     <div className="flex-1">
                                         <p className="text-sm font-medium leading-tight">
                                             {notification.type === "free_shift_available" && t("notifications.freeShift")}
+                                            {notification.type === DOCUMENTS_READY_NOTICE && t("notifications.documentsReady")}
                                             {notification.type === "new_chat_message" && t("notifications.newMessage")}
                                             {notification.type === "shift_transferred" &&
                                                 t(notification.doctor_id ? "notifications.shiftTransferred" : "notifications.shiftTransferredAdmin")}

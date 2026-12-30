@@ -342,7 +342,7 @@ const TUTORIALS: Tutorial[] = [
             },
             {
                 title: "Mira o descarga sus documentos",
-                body: "En Médicos, toca «Documentos» para ver o descargar el DNI, la matrícula, el título y el currículum. Los sube cada médico desde su cuenta; a los nuevos la app se los pide al entrar.",
+                body: "En Médicos, toca «Documentos» para ver o descargar el DNI, la matrícula, el título y el currículum. Los sube cada médico desde su cuenta. Cuando un médico nuevo termina de subirlos, te llega un aviso en la campana para que los revises y crees su usuario de GECLISA.",
                 path: "/honorarios/doctors",
                 screen: (
                     <MockCard title="Documentos de Laura Gómez">
