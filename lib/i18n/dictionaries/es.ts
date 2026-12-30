@@ -201,6 +201,10 @@ export const es = {
     uploaded: "Documento guardado",
     uploadFailed: "No se pudo subir el documento. Intenta de nuevo.",
     invalidFile: "El archivo debe ser PDF, JPG o PNG y pesar hasta 10 MB.",
+    opening: "Abriendo…",
+    openFailed: "No se pudo mostrar el documento. Recarga la página o ábrelo en tu dispositivo:",
+    download: "Descargar",
+    viewHint: "Así lo ven honorarios y administración.",
     loadFailed: "No se pudieron cargar tus documentos. Recarga la página.",
   },
   closing: {

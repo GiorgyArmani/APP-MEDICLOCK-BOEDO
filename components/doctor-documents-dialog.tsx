@@ -4,9 +4,10 @@ import { useState } from "react"
 import { getDoctorDocuments } from "@/lib/actions/documents"
 import type { Doctor } from "@/lib/supabase/types"
 import { DOCUMENT_KINDS, DOCUMENT_LABELS, type DoctorDocument } from "@/lib/utils/documents"
+import { DocumentViewer } from "@/components/document-viewer"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { Download, Eye, FileText } from "lucide-react"
+import { ArrowLeft, Download, Eye, FileText } from "lucide-react"
 
 /** DNI, license, degree and CV of a doctor, shared by the admin and honorarios panels. */
 export function DoctorDocumentsDialog({ doctor }: { doctor: Doctor }) {
@@ -38,6 +39,23 @@ export function DoctorDocumentsDialog({ doctor }: { doctor: Doctor }) {
                     <p role="status" className="py-6 text-center text-slate-500">Cargando…</p>
                 ) : result.error ? (
                     <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">No se pudieron cargar los documentos: {result.error}</p>
+                ) : preview ? (
+                    <div className="space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <Button variant="outline" onClick={() => setPreview(null)} className="h-11">
+                                <ArrowLeft aria-hidden />
+                                Volver
+                            </Button>
+                            <p className="font-semibold text-slate-900">{DOCUMENT_LABELS[preview.kind]}</p>
+                            <Button asChild variant="outline" className="h-11">
+                                <a href={preview.downloadUrl}>
+                                    <Download aria-hidden />
+                                    Descargar
+                                </a>
+                            </Button>
+                        </div>
+                        <DocumentViewer document={preview} title={`${DOCUMENT_LABELS[preview.kind]} de ${doctor.full_name}`} />
+                    </div>
                 ) : (
                     <ul className="divide-y rounded-xl border">
                         {DOCUMENT_KINDS.map((kind) => {
@@ -69,12 +87,6 @@ export function DoctorDocumentsDialog({ doctor }: { doctor: Doctor }) {
                         })}
                     </ul>
                 )}
-                {preview &&
-                    (preview.mimeType.startsWith("image/") ? (
-                        <img src={preview.viewUrl} alt={`${DOCUMENT_LABELS[preview.kind]} de ${doctor.full_name}`} className="mx-auto max-h-[65dvh] rounded-lg border object-contain" />
-                    ) : (
-                        <iframe src={preview.viewUrl} title={`${DOCUMENT_LABELS[preview.kind]} de ${doctor.full_name}`} className="h-[65dvh] w-full rounded-lg border" />
-                    ))}
             </DialogContent>
         </Dialog>
     )

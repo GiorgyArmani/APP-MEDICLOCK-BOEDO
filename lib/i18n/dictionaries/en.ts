@@ -203,6 +203,10 @@ export const en: Dictionary = {
     uploaded: "Document saved",
     uploadFailed: "The document could not be uploaded. Try again.",
     invalidFile: "The file must be a PDF, JPG or PNG of up to 10 MB.",
+    opening: "Opening…",
+    openFailed: "The document could not be shown. Reload the page or open it on your device:",
+    download: "Download",
+    viewHint: "This is how billing and administration see it.",
     loadFailed: "Your documents could not be loaded. Reload the page.",
   },
   closing: {

@@ -12,9 +12,11 @@ import {
     type DoctorDocument,
     type DocumentKind,
 } from "@/lib/utils/documents"
+import { DocumentViewer } from "@/components/document-viewer"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { useT } from "@/lib/i18n/language-provider"
 import { cn } from "@/lib/utils"
 import { Eye, Loader2, RefreshCw, Upload } from "lucide-react"
@@ -92,12 +94,21 @@ export function DocumentUploader({ documents }: { documents: DoctorDocument[] })
                                 </label>
                             </Button>
                             {document && (
-                                <Button asChild variant="outline" className="h-11">
-                                    <a href={document.viewUrl} target="_blank" rel="noopener noreferrer">
-                                        <Eye aria-hidden />
-                                        {t("documents.view")}
-                                    </a>
-                                </Button>
+                                <Dialog>
+                                    <DialogTrigger asChild>
+                                        <Button variant="outline" className="h-11" aria-label={`${t("documents.view")} ${t(`documents.${kind}`)}`}>
+                                            <Eye aria-hidden />
+                                            {t("documents.view")}
+                                        </Button>
+                                    </DialogTrigger>
+                                    <DialogContent className="max-h-[95dvh] sm:max-w-3xl">
+                                        <DialogHeader>
+                                            <DialogTitle>{t(`documents.${kind}`)}</DialogTitle>
+                                            <DialogDescription>{t("documents.viewHint")}</DialogDescription>
+                                        </DialogHeader>
+                                        <DocumentViewer document={document} title={t(`documents.${kind}`)} />
+                                    </DialogContent>
+                                </Dialog>
                             )}
                         </div>
                     </Card>
