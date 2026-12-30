@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useRef, useState, useCallback } from "react"
 import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { createClient } from "@/lib/supabase/client"
 import type { Notification } from "@/lib/supabase/types"
@@ -11,7 +11,7 @@ export function useNotifications(doctorId?: string, recipientRole?: string) {
     const [notifications, setNotifications] = useState<Notification[]>([])
     const [unreadCount, setUnreadCount] = useState(0)
     const [loading, setLoading] = useState(true)
-    const [lastNotificationId, setLastNotificationId] = useState<string | null>(null)
+    const lastNoticeAt = useRef<number | null>(null)
 
     // Fetch notifications
     const fetchNotifications = useCallback(async () => {
@@ -48,29 +48,37 @@ export function useNotifications(doctorId?: string, recipientRole?: string) {
 
             if (rows) {
                 const data = withoutRepeatedNotices(rows as Notification[])
-                // Check for new notifications
-                if (data.length > 0 && lastNotificationId && data[0].id !== lastNotificationId) {
+                const newestAt = data.length > 0 ? Date.parse(data[0].created_at) : null
+                // By date: deleting the newest notice must not announce the previous one again
+                const isNew = newestAt !== null && lastNoticeAt.current !== null && newestAt > lastNoticeAt.current
+                // Saved before alerting, so a failed alert is not repeated on every poll
+                if (newestAt !== null) lastNoticeAt.current = Math.max(newestAt, lastNoticeAt.current ?? 0)
+
+                setNotifications(data)
+                setUnreadCount(data.filter((n) => !n.read).length)
+
+                if (isNew) {
                     // New notification arrived!
                     playNotificationSound()
 
                     // Request browser notification permission if not granted
                     if (typeof window !== "undefined" && "Notification" in window) {
                         if (Notification.permission === "granted") {
-                            new Notification("Nueva Guardia Libre", {
-                                body: data[0].message,
-                                icon: "/icon.png",
-                                badge: "/icon.png",
-                            })
+                            try {
+                                // The tag makes several open tabs share one alert
+                                new Notification("MediClock", {
+                                    body: data[0].message,
+                                    icon: "/icon.png",
+                                    badge: "/icon.png",
+                                    tag: data[0].id,
+                                })
+                            } catch {
+                                // Chrome on Android does not allow this constructor: the bell and the sound remain
+                            }
                         } else if (Notification.permission !== "denied") {
                             Notification.requestPermission()
                         }
                     }
-                }
-
-                setNotifications(data)
-                setUnreadCount(data.filter((n) => !n.read).length)
-                if (data.length > 0) {
-                    setLastNotificationId(data[0].id)
                 }
             }
         } catch (error) {
@@ -78,7 +86,7 @@ export function useNotifications(doctorId?: string, recipientRole?: string) {
         } finally {
             setLoading(false)
         }
-    }, [doctorId, lastNotificationId])
+    }, [doctorId, recipientRole])
 
     // Mark notification as read
     const markAsRead = useCallback(async (notificationId: string) => {

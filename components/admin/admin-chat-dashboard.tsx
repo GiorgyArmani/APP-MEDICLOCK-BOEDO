@@ -93,7 +93,8 @@ export function AdminChatDashboard({ initialDoctors, adminId }: AdminChatDashboa
                     </div>
                 </div>
 
-                <ScrollArea className="flex-1 min-h-0">
+                {/* Radix lays the content out as a table, which grows past the phone with long emails */}
+                <ScrollArea className="flex-1 min-h-0 [&>[data-slot=scroll-area-viewport]>div]:!block">
                     <div className="p-2 space-y-1">
                         {filteredDoctors.map((doctor) => (
                             <div
@@ -106,7 +107,7 @@ export function AdminChatDashboard({ initialDoctors, adminId }: AdminChatDashboa
                                 )}
                                 onClick={() => handleSelectDoctor(doctor.id)}
                             >
-                                <div className="flex items-center gap-3 overflow-hidden">
+                                <div className="flex min-w-0 items-center gap-3 overflow-hidden">
                                     <div className={cn(
                                         "h-10 w-10 rounded-full flex items-center justify-center shrink-0 shadow-sm",
                                         selectedDoctorId === doctor.id ? "bg-blue-500" : "bg-white border"

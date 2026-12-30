@@ -83,7 +83,7 @@ export function AvailabilityCalendar({ doctorId, availability }: AvailabilityCal
                     return (
                         <div
                             key={day.value}
-                            className="flex items-center justify-between p-6 border border-slate-100 rounded-2xl bg-white hover:shadow-lg hover:shadow-slate-200/20 transition-all duration-300 group"
+                            className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-4 sm:p-6 border border-slate-100 rounded-2xl bg-white hover:shadow-lg hover:shadow-slate-200/20 transition-all duration-300 group"
                         >
                             <div className="flex-1">
                                 <div className="flex items-center gap-4 mb-3">
@@ -93,20 +93,21 @@ export function AvailabilityCalendar({ doctorId, availability }: AvailabilityCal
                                     <span className="font-black text-slate-800 tracking-tight text-lg">{day.label}</span>
                                 </div>
                                 {dayAvailability.length > 0 ? (
-                                    <div className="ml-14 space-y-3">
+                                    <div className="sm:ml-14 space-y-3">
                                         {dayAvailability.map((slot) => (
-                                            <div key={slot.id} className="flex items-center gap-3">
+                                            <div key={slot.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                                                 <Badge variant="outline" className="bg-emerald-50/50 text-emerald-700 border-emerald-100 px-3 py-1 font-bold text-[11px] rounded-lg">
                                                     {slot.start_time.substring(0, 5)} — {slot.end_time.substring(0, 5)}
                                                 </Badge>
                                                 {slot.notes && (
-                                                    <span className="text-[11px] font-medium text-slate-400 italic">“{slot.notes}”</span>
+                                                    <span className="text-[11px] font-medium text-slate-600 italic">“{slot.notes}”</span>
                                                 )}
                                                 <Button
                                                     variant="ghost"
-                                                    size="sm"
+                                                    size="icon"
+                                                    aria-label={`Eliminar ${day.label} de ${slot.start_time.substring(0, 5)} a ${slot.end_time.substring(0, 5)}`}
                                                     onClick={() => handleDelete(slot.id)}
-                                                    className="h-8 w-8 p-0 text-slate-300 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                                                    className="md:size-8 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>
@@ -114,7 +115,7 @@ export function AvailabilityCalendar({ doctorId, availability }: AvailabilityCal
                                         ))}
                                     </div>
                                 ) : (
-                                    <p className="ml-14 text-xs font-bold text-slate-300 uppercase tracking-widest">Sin disponibilidad configurada</p>
+                                    <p className="sm:ml-14 text-xs font-bold text-slate-500 uppercase tracking-widest">Sin disponibilidad configurada</p>
                                 )}
                             </div>
                             <Button

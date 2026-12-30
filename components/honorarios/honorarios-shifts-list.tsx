@@ -159,7 +159,7 @@ export function HonorariosShiftsList({ shifts, doctors }: HonorariosShiftsListPr
                         <TabsContent value="list" className="mt-0 space-y-6">
                             <Tabs defaultValue="all" className="w-full">
                                 <div className="px-4 sm:px-0">
-                                    <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 bg-slate-100/50 p-1 rounded-lg">
+                                    <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-4 bg-slate-100/50 p-1 rounded-lg">
                                         <TabsTrigger value="all" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">Todas ({filteredShifts.length})</TabsTrigger>
                                         <TabsTrigger value="new" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">Nuevas ({newShifts.length})</TabsTrigger>
                                         <TabsTrigger value="free" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">Libres ({freeShifts.length})</TabsTrigger>

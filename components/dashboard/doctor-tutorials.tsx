@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react"
 import Image from "next/image"
-import { ArrowRightLeft, CheckCircle2, Clock, Lock, Plus, Trash2, XCircle } from "lucide-react"
+import { ArrowRightLeft, CheckCircle2, Clock, Lock, Plus, Trash2, Upload, XCircle } from "lucide-react"
 import { MockButton, MockCard, MockDialog, MockField, MockInput, MockTabs, TutorialTabs, type Tutorial } from "@/components/tutorials/tutorials"
 import { intlLocales } from "@/lib/i18n/config"
 import { useLanguage } from "@/lib/i18n/language-provider"
@@ -308,7 +308,7 @@ export function DoctorTutorials() {
                         <Screen title={t("documents.title")}>
                             {(["dni", "matricula", "cv"] as const).map((kind, i) => (
                                 <MockCard key={kind}>
-                                    <MockField label={t(`documents.${kind}`)}><MockInput tap={i === 0}>{`${kind}.pdf`}</MockInput></MockField>
+                                    <MockField label={t(`documents.${kind}`)}><MockButton tap={i === 0} className="w-full"><Upload />{t("documents.choose")}</MockButton></MockField>
                                 </MockCard>
                             ))}
                         </Screen>

@@ -57,40 +57,40 @@ export function DoctorsGrid({ doctors, shifts }: DoctorsGridProps) {
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden />
                 <Input
                     type="search"
-                    aria-label="Buscar médico"
+                    aria-label="Buscar personal"
                     placeholder="Buscar por nombre o apellido…"
                     className="bg-white pl-9"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                 />
             </div>
-            {visibleDoctors.length === 0 && <p className="py-8 text-center text-slate-500">No se encontraron médicos</p>}
+            {visibleDoctors.length === 0 && <p className="py-8 text-center text-slate-500">No se encontró personal</p>}
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {visibleDoctors.map((doctor) => (
                     <Card
                         key={doctor.id}
-                        className="hover:shadow-md transition-shadow cursor-pointer hover:border-slate-400"
+                        className="min-w-0 hover:shadow-md transition-shadow cursor-pointer hover:border-slate-400"
                         onClick={() => handleDoctorClick(doctor)}
                     >
                         <CardHeader>
                             <div className="flex items-start justify-between">
-                                <div className="space-y-1">
+                                <div className="min-w-0 space-y-1">
                                     <div className="flex items-center gap-2">
-                                        <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center">
+                                        <div className="h-8 w-8 shrink-0 rounded-full bg-slate-100 flex items-center justify-center">
                                             <User className="h-4 w-4 text-slate-600" />
                                         </div>
-                                        <CardTitle className="text-lg">{doctor.full_name}</CardTitle>
+                                        <CardTitle className="min-w-0 break-words text-lg">{doctor.full_name}</CardTitle>
                                     </div>
                                     <Badge className={roleColors[doctor.role as keyof typeof roleColors]}>
                                         {roleLabels[doctor.role as keyof typeof roleLabels]}
                                     </Badge>
                                 </div>
-                                <Calendar className="h-5 w-5 text-slate-400" />
+                                <Calendar className="h-5 w-5 shrink-0 text-slate-400" />
                             </div>
                         </CardHeader>
                         <CardContent className="space-y-3">
                             <div className="flex items-center gap-2 text-sm text-slate-600">
-                                <Mail className="h-4 w-4" />
+                                <Mail className="h-4 w-4 shrink-0" />
                                 <span className="truncate">{doctor.email}</span>
                             </div>
                             {doctor.phone_number && (

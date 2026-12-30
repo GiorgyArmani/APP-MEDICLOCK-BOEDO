@@ -53,7 +53,7 @@ export function AdminShiftsList({ shifts, doctors, currentDoctor }: AdminShiftsL
         <CardContent className="p-0 sm:p-6">
           <Tabs defaultValue="all" className="w-full">
             <div className="px-4 pt-4 sm:px-0 sm:pt-0">
-              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 bg-slate-100/50 p-1 rounded-lg">
+              <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-4 bg-slate-100/50 p-1 rounded-lg">
                 <TabsTrigger value="all" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">Todas ({filteredShifts.length})</TabsTrigger>
                 <TabsTrigger value="confirmed" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">Confirmadas ({confirmedShifts.length})</TabsTrigger>
                 <TabsTrigger value="pending" className="data-[state=active]:bg-white data-[state=active]:shadow-sm">Pendientes ({pendingShifts.length})</TabsTrigger>

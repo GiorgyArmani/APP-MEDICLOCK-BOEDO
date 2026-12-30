@@ -39,8 +39,8 @@ export function WeekView({ currentDate, shifts, onDayClick, onShiftClick, doctor
     const isCurrentWeek = weekDays.some(d => d.toDateString() === now.toDateString())
 
     return (
-        <div className="flex flex-col h-[600px] sm:h-[750px] border border-slate-200 rounded-xl sm:rounded-2xl bg-slate-50/30 overflow-hidden shadow-xl shadow-slate-200/20 backdrop-blur-sm">
-            <div className="flex flex-col min-w-[700px] sm:min-w-[1000px] h-full bg-white overflow-x-auto">
+        <div className="flex flex-col h-[600px] sm:h-[750px] border border-slate-200 rounded-xl sm:rounded-2xl bg-slate-50/30 overflow-x-auto overflow-y-hidden shadow-xl shadow-slate-200/20 backdrop-blur-sm">
+            <div className="flex flex-col min-w-[700px] sm:min-w-[1000px] h-full bg-white">
                 {/* Clean Header */}
                 <div className="flex border-b border-slate-100 bg-white relative z-40">
                     <div className="w-12 sm:w-16 flex-shrink-0 border-r border-slate-100 bg-white" />

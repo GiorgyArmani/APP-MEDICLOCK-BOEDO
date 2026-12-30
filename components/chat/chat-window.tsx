@@ -144,7 +144,7 @@ export function ChatWindow({ doctorId, currentUserId, recipientName, isAdminView
                                 >
                                     <div
                                         className={cn(
-                                            "px-4 py-2 rounded-2xl text-sm",
+                                            "max-w-full break-words px-4 py-2 rounded-2xl text-sm",
                                             isMe
                                                 ? "bg-blue-600 text-white rounded-tr-none"
                                                 : "bg-white border text-slate-800 rounded-tl-none"

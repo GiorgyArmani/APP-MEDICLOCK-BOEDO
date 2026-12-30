@@ -15,9 +15,9 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { useT } from "@/lib/i18n/language-provider"
+import { cn } from "@/lib/utils"
+import { Eye, Loader2, RefreshCw, Upload } from "lucide-react"
 import { toast } from "sonner"
 
 export function DocumentUploader({ documents }: { documents: DoctorDocument[] }) {
@@ -56,28 +56,48 @@ export function DocumentUploader({ documents }: { documents: DoctorDocument[] })
         <div className="grid gap-4 md:grid-cols-3">
             {DOCUMENT_KINDS.map((kind) => {
                 const document = documents.find((d) => d.kind === kind)
+                const ActionIcon = uploading === kind ? Loader2 : document ? RefreshCw : Upload
                 return (
                     <Card key={kind} className="gap-3 p-5">
                         <div className="flex items-center justify-between gap-2">
-                            <Label htmlFor={`document-${kind}`} className="text-base font-bold">{t(`documents.${kind}`)}</Label>
+                            <h3 id={`document-${kind}-title`} className="font-bold text-slate-900">{t(`documents.${kind}`)}</h3>
                             <Badge className={document ? "border-emerald-200 bg-emerald-100 text-emerald-800" : "border-amber-200 bg-amber-100 text-amber-800"}>
                                 {document ? t("documents.done") : t("documents.missing")}
                             </Badge>
                         </div>
                         <p className="text-sm text-slate-600">{t(`documents.${kind}Hint`)}</p>
-                        <Input
-                            id={`document-${kind}`}
-                            type="file"
-                            accept={Object.keys(DOCUMENT_EXTENSIONS).join(",")}
-                            disabled={uploading !== null}
-                            onChange={(e) => upload(kind, e.currentTarget)}
-                        />
-                        {uploading === kind && <p role="status" className="text-sm text-slate-600">{t("documents.uploading")}</p>}
-                        {document && (
-                            <Button asChild variant="outline" size="sm" className="self-start">
-                                <a href={document.viewUrl} target="_blank" rel="noopener noreferrer">{t("documents.view")}</a>
+                        <div className="relative mt-auto flex gap-2">
+                            {/* The browser's own file control cannot be translated or styled, so the label stands in for it */}
+                            <input
+                                id={`document-${kind}`}
+                                type="file"
+                                className="peer sr-only"
+                                aria-labelledby={`document-${kind}-title document-${kind}-action`}
+                                accept={Object.keys(DOCUMENT_EXTENSIONS).join(",")}
+                                disabled={uploading !== null}
+                                onChange={(e) => upload(kind, e.currentTarget)}
+                            />
+                            <Button
+                                asChild
+                                variant={document ? "outline" : "default"}
+                                className="h-11 flex-1 cursor-pointer peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50 peer-disabled:pointer-events-none peer-disabled:opacity-50"
+                            >
+                                <label htmlFor={`document-${kind}`}>
+                                    <ActionIcon className={cn(uploading === kind && "animate-spin")} aria-hidden />
+                                    <span id={`document-${kind}-action`} aria-live="polite">
+                                        {t(uploading === kind ? "documents.uploading" : document ? "documents.replace" : "documents.choose")}
+                                    </span>
+                                </label>
                             </Button>
-                        )}
+                            {document && (
+                                <Button asChild variant="outline" className="h-11">
+                                    <a href={document.viewUrl} target="_blank" rel="noopener noreferrer">
+                                        <Eye aria-hidden />
+                                        {t("documents.view")}
+                                    </a>
+                                </Button>
+                            )}
+                        </div>
                     </Card>
                 )
             })}

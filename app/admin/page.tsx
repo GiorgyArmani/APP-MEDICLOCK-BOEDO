@@ -42,7 +42,7 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
         <CreateShiftDialog doctors={doctors} variant="fab" />
       </div>
 
-      <main className="container mx-auto px-4 py-8 space-y-8">
+      <main className="container mx-auto px-4 py-8 pb-28 space-y-8 lg:pb-8">
         {/* Page Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>

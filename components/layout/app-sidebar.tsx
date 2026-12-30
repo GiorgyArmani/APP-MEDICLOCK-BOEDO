@@ -73,7 +73,7 @@ export function AppSidebar({ doctor }: AppSidebarProps) {
                     { href: "/admin", label: t("nav.dashboard"), icon: LayoutDashboard },
                     { href: "/admin/calendar", label: t("nav.calendar"), icon: Calendar },
                     { href: "/admin/my-shifts", label: t("nav.myShifts"), icon: Clock },
-                    { href: "/admin/doctors", label: t("nav.doctors"), icon: Users },
+                    { href: "/admin/doctors", label: t("nav.staff"), icon: Users },
                     { href: "/admin/messages", label: t("nav.messages"), icon: MessageSquare },
                     ...(GEOFENCE_ENABLED ? [{ href: "/admin/locations", label: t("nav.locations"), icon: MapPin }] : []),
                 ],

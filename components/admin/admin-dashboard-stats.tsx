@@ -294,7 +294,7 @@ function DateRangePicker({
     return (
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-                <button disabled={isPending} className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-dashed border-slate-300 bg-white text-slate-600 hover:border-blue-400 hover:text-blue-600 transition-all whitespace-nowrap">
+                <button disabled={isPending} className="flex max-md:min-h-11 items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-dashed border-slate-300 bg-white text-slate-600 hover:border-blue-400 hover:text-blue-600 transition-all whitespace-nowrap">
                     <CalendarRange className="h-3.5 w-3.5" />
                     <span className="hidden sm:inline">Rango personalizado</span>
                     <span className="sm:hidden">Rango</span>
@@ -395,7 +395,7 @@ export function AdminDashboardStats({ stats, dateFrom, dateTo, totalAllTime }: A
                         <button key={label}
                             onClick={() => { const { from, to } = get(); changePeriod(from, to, label) }}
                             disabled={isPending}
-                            className={`text-xs font-semibold px-3 py-1.5 rounded-full border transition-all whitespace-nowrap flex-shrink-0 ${activePeriod === label
+                            className={`max-md:min-h-11 text-xs font-semibold px-3 py-1.5 rounded-full border transition-all whitespace-nowrap flex-shrink-0 ${activePeriod === label
                                     ? "bg-blue-600 text-white border-blue-600 shadow-sm"
                                     : "bg-slate-50 text-slate-600 border-slate-200 hover:border-blue-400 hover:text-blue-600 hover:bg-white"
                                 }`}>
@@ -442,14 +442,14 @@ export function AdminDashboardStats({ stats, dateFrom, dateTo, totalAllTime }: A
                     <span className="ml-auto text-xs text-slate-400 font-medium">Últimos 7 días</span>
                 </div>
                 <div className="overflow-x-auto">
-                    <table className="w-full text-sm min-w-[480px]">
+                    <table className="w-full text-sm sm:min-w-[480px]">
                         <thead>
                             <tr className="bg-slate-50/70">
                                 <th className="text-left px-4 sm:px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Día</th>
-                                <th className="text-center px-3 sm:px-4 py-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Total</th>
-                                <th className="text-center px-3 sm:px-4 py-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Confirmadas</th>
-                                <th className="text-center px-3 sm:px-4 py-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Pendientes</th>
-                                <th className="px-4 sm:px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Progreso</th>
+                                <th className="text-center px-1 sm:px-4 py-3 text-xs font-bold text-slate-500 max-sm:text-[11px] sm:uppercase sm:tracking-wider">Total</th>
+                                <th className="text-center px-1 sm:px-4 py-3 text-xs font-bold text-slate-500 max-sm:text-[11px] sm:uppercase sm:tracking-wider">Confirmadas</th>
+                                <th className="text-center px-1 sm:px-4 py-3 text-xs font-bold text-slate-500 max-sm:text-[11px] sm:uppercase sm:tracking-wider">Pendientes</th>
+                                <th className="max-sm:hidden px-4 sm:px-6 py-3 text-xs font-bold text-slate-400 uppercase tracking-wider">Progreso</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-50">
@@ -459,14 +459,14 @@ export function AdminDashboardStats({ stats, dateFrom, dateTo, totalAllTime }: A
                                 const isToday = day.date === todayStr
                                 return (
                                     <tr key={day.date} className={isToday ? "bg-blue-50/50" : "hover:bg-slate-50/50 transition-colors"}>
-                                        <td className="px-4 sm:px-6 py-3 font-semibold text-slate-700 whitespace-nowrap">
+                                        <td className="pl-4 pr-1 sm:px-6 py-3 font-semibold text-slate-700 whitespace-nowrap">
                                             {day.label}
                                             {isToday && <span className="ml-2 text-[10px] font-bold bg-blue-100 text-blue-600 rounded-full px-2 py-0.5">HOY</span>}
                                         </td>
-                                        <td className="text-center px-3 sm:px-4 py-3 font-black text-slate-900">{day.total}</td>
-                                        <td className="text-center px-3 sm:px-4 py-3 font-semibold text-emerald-700">{day.confirmed}</td>
-                                        <td className="text-center px-3 sm:px-4 py-3 font-semibold text-amber-600">{day.pending}</td>
-                                        <td className="px-4 sm:px-6 py-3">
+                                        <td className="text-center px-1 sm:px-4 py-3 font-black text-slate-900">{day.total}</td>
+                                        <td className="text-center px-1 sm:px-4 py-3 font-semibold text-emerald-700">{day.confirmed}</td>
+                                        <td className="text-center px-1 sm:px-4 py-3 font-semibold text-amber-600">{day.pending}</td>
+                                        <td className="max-sm:hidden px-4 sm:px-6 py-3">
                                             <div className="flex items-center gap-2">
                                                 <div className="flex-1 bg-slate-100 rounded-full h-1.5 overflow-hidden">
                                                     <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${pct}%` }} />

@@ -129,11 +129,11 @@ export function DayView({ currentDate, shifts, onShiftClick, doctors }: DayViewP
             <div className="flex-1 overflow-y-auto relative scroll-smooth scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent">
                 <div className="flex relative min-h-[1440px]">
                     {/* Time Labels */}
-                    <div className="w-20 flex-shrink-0 bg-white border-r border-slate-100 relative z-20">
+                    <div className="w-14 sm:w-20 flex-shrink-0 bg-white border-r border-slate-100 relative z-20">
                         {hours.map((hour) => (
                             <div
                                 key={hour}
-                                className="absolute w-full text-right pr-4 text-[11px] text-slate-400 font-bold transform -translate-y-1/2"
+                                className="absolute w-full text-right pr-2 sm:pr-4 text-[11px] text-slate-400 font-bold transform -translate-y-1/2"
                                 style={{ top: hour * HOUR_HEIGHT }}
                             >
                                 {hour === 0 ? '12 AM' : hour < 12 ? `${hour} AM` : hour === 12 ? '12 PM' : `${hour - 12} PM`}
@@ -203,7 +203,7 @@ export function DayView({ currentDate, shifts, onShiftClick, doctors }: DayViewP
                                     <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${accentColor.replace('border-', 'bg-')}`} />
                                     <div className={`absolute inset-0 opacity-[0.08] ${accentColor.replace('border-', 'bg-')}`} />
 
-                                    <div className="relative p-4 h-full flex flex-col justify-between overflow-hidden">
+                                    <div className="relative p-2 pl-3 sm:p-4 h-full flex flex-col justify-between overflow-hidden">
                                         <div>
                                             <div className="flex items-center justify-between gap-2 mb-2">
                                                 <span className="text-sm font-black text-slate-800">

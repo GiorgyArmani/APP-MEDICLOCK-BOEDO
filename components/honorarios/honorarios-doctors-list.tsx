@@ -32,32 +32,32 @@ export function HonorariosDoctorsList({ doctors }: { doctors: Doctor[] }) {
                 />
             </div>
             <Card className="overflow-hidden py-0">
-                <Table>
-                    <TableHeader>
+                <Table className="max-md:block">
+                    <TableHeader className="max-md:hidden">
                         <TableRow>
                             <TableHead className="pl-5">Médico</TableHead>
                             <TableHead><span className="sr-only">Acciones</span></TableHead>
                         </TableRow>
                     </TableHeader>
-                    <TableBody>
+                    <TableBody className="max-md:block">
                         {visible.length === 0 && (
                             <TableRow><TableCell colSpan={2} className="py-8 text-center text-slate-500">No se encontraron médicos</TableCell></TableRow>
                         )}
                         {visible.map((doctor) => {
                             return (
-                                <TableRow key={doctor.id}>
-                                    <TableCell className="pl-5">
+                                <TableRow key={doctor.id} className="max-md:block max-md:py-2">
+                                    <TableCell className="pl-5 max-md:block max-md:px-4">
                                         <div className="flex items-center gap-3">
                                             <UserAvatar name={doctor.full_name} className="h-8 w-8" />
-                                            <div>
+                                            <div className="min-w-0 whitespace-normal break-words">
                                                 <p className="font-semibold text-slate-900">{doctor.full_name}</p>
                                                 <p className="text-xs text-slate-500">{doctor.email}</p>
                                             </div>
                                             {!doctor.last_name && <Badge className="border-amber-200 bg-amber-100 text-amber-800">Falta apellido</Badge>}
                                         </div>
                                     </TableCell>
-                                    <TableCell className="pr-5">
-                                        <div className="flex justify-end gap-2">
+                                    <TableCell className="pr-5 max-md:block max-md:px-4">
+                                        <div className="flex flex-wrap gap-2 md:justify-end">
                                             <DoctorDocumentsDialog doctor={doctor} />
                                             <DoctorProfileDialog doctor={doctor} />
                                             <Button asChild size="sm"><Link href={`/honorarios/liquidation?doctor=${doctor.id}`}>Liquidar</Link></Button>

@@ -68,8 +68,8 @@ export function ShiftsFilter({
     if (!isMounted) return <div className="h-[74px] w-full bg-slate-50/50 rounded-xl border border-slate-200/60 animate-pulse" />
 
     return (
-        <div className="flex flex-wrap items-end gap-4 p-4 bg-slate-50/50 rounded-xl border border-slate-200/60 backdrop-blur-sm">
-            <div className="space-y-2">
+        <div className="grid grid-cols-2 items-end gap-3 p-3 sm:flex sm:flex-wrap sm:gap-4 sm:p-4 bg-slate-50/50 rounded-xl border border-slate-200/60 backdrop-blur-sm">
+            <div className="col-span-2 space-y-2">
                 <label className="text-xs font-semibold text-slate-500 flex items-center gap-1.5 ml-1">
                     <User className="w-3 h-3 text-slate-400" />
                     Médico
@@ -79,7 +79,7 @@ export function ShiftsFilter({
                     value={filterDoctorId}
                     onChange={setFilterDoctorId}
                     allLabel="Todos los médicos"
-                    className="h-10 w-[220px]"
+                    className="h-10 sm:w-[220px]"
                 />
             </div>
 
@@ -89,7 +89,7 @@ export function ShiftsFilter({
                     Área
                 </label>
                 <Select value={filterArea} onValueChange={setFilterArea}>
-                    <SelectTrigger className="w-[150px] bg-white border-slate-200">
+                    <SelectTrigger className="w-full sm:w-[150px] bg-white border-slate-200">
                         <SelectValue placeholder="Todas las áreas" />
                     </SelectTrigger>
                     <SelectContent>
@@ -109,7 +109,7 @@ export function ShiftsFilter({
                         Turno
                     </label>
                     <Select value={filterShiftTurn ?? "all"} onValueChange={setFilterShiftTurn}>
-                        <SelectTrigger className="w-[130px] bg-white border-slate-200">
+                        <SelectTrigger className="w-full sm:w-[130px] bg-white border-slate-200">
                             <SelectValue placeholder="Todos los turnos" />
                         </SelectTrigger>
                         <SelectContent>
@@ -128,7 +128,7 @@ export function ShiftsFilter({
                         Tipo de Día
                     </label>
                     <Select value={filterDayType ?? "all"} onValueChange={setFilterDayType}>
-                        <SelectTrigger className="w-[155px] bg-white border-slate-200">
+                        <SelectTrigger className="w-full sm:w-[155px] bg-white border-slate-200">
                             <SelectValue placeholder="Todos" />
                         </SelectTrigger>
                         <SelectContent>
@@ -147,7 +147,7 @@ export function ShiftsFilter({
                         Estado
                     </label>
                     <Select value={filterStatus} onValueChange={setFilterStatus}>
-                        <SelectTrigger className="w-[150px] bg-white border-slate-200">
+                        <SelectTrigger className="w-full sm:w-[150px] bg-white border-slate-200">
                             <SelectValue placeholder="Todos los estados" />
                         </SelectTrigger>
                         <SelectContent>
@@ -164,7 +164,7 @@ export function ShiftsFilter({
 
             {setDateFrom && setDateTo && (
                 <>
-                    <div className="space-y-2">
+                    <div className="col-span-2 space-y-2">
                         <label className="text-xs font-semibold text-slate-500 flex items-center gap-1.5 ml-1">
                             <CalendarDays className="w-3 h-3 text-slate-400" />
                             Período
@@ -177,7 +177,7 @@ export function ShiftsFilter({
                                     setDateFrom(startOfMonth(new Date()))
                                     setDateTo(endOfMonth(new Date()))
                                 }}
-                                className="h-7 px-2 text-[10px] font-bold uppercase tracking-tight hover:bg-slate-50"
+                                className="h-7 px-2 max-sm:flex-1 text-[10px] font-bold uppercase tracking-tight hover:bg-slate-50"
                             >
                                 Este Mes
                             </Button>
@@ -189,7 +189,7 @@ export function ShiftsFilter({
                                     setDateFrom(startOfMonth(lastMonth))
                                     setDateTo(endOfMonth(lastMonth))
                                 }}
-                                className="h-7 px-2 text-[10px] font-bold uppercase tracking-tight hover:bg-slate-50 border-l border-slate-100 rounded-none"
+                                className="h-7 px-2 max-sm:flex-1 text-[10px] font-bold uppercase tracking-tight hover:bg-slate-50 border-l border-slate-100 rounded-none"
                             >
                                 Anterior
                             </Button>
@@ -207,7 +207,7 @@ export function ShiftsFilter({
                                     variant="outline"
                                     size="sm"
                                     className={cn(
-                                        "w-[140px] justify-start text-left font-normal bg-white border-slate-200",
+                                        "w-full sm:w-[140px] justify-start text-left font-normal bg-white border-slate-200",
                                         !dateFrom && "text-muted-foreground"
                                     )}
                                 >
@@ -231,7 +231,7 @@ export function ShiftsFilter({
                                     variant="outline"
                                     size="sm"
                                     className={cn(
-                                        "w-[140px] justify-start text-left font-normal bg-white border-slate-200",
+                                        "w-full sm:w-[140px] justify-start text-left font-normal bg-white border-slate-200",
                                         !dateTo && "text-muted-foreground"
                                     )}
                                 >

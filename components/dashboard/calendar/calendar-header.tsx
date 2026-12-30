@@ -69,9 +69,9 @@ export function CalendarHeader({ date, view, onViewChange, onDateChange, onToday
                 </h2>
             </div>
 
-            <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
+            <div className="flex items-center gap-2 sm:gap-4 w-full sm:w-auto justify-between sm:justify-end">
                 <Select value={view} onValueChange={(v: "month" | "week" | "day") => onViewChange(v)}>
-                    <SelectTrigger className="w-[110px] bg-slate-50/50 border-slate-200 rounded-xl font-bold text-xs h-9">
+                    <SelectTrigger aria-label={t("calendar.view")} className="w-[110px] bg-slate-50/50 border-slate-200 rounded-xl font-bold text-xs h-9">
                         <SelectValue placeholder={t("calendar.view")} />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl border-slate-200 shadow-xl">
@@ -82,13 +82,13 @@ export function CalendarHeader({ date, view, onViewChange, onDateChange, onToday
                 </Select>
 
                 <div className="flex items-center bg-slate-100/50 p-1 rounded-xl border border-slate-200/50">
-                    <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="h-8 w-8 hover:bg-white hover:shadow-sm rounded-lg transition-all text-slate-600">
+                    <Button variant="ghost" size="icon" aria-label={t("calendar.previous")} onClick={() => navigate(-1)} className="md:size-8 hover:bg-white hover:shadow-sm rounded-lg transition-all text-slate-600">
                         <ChevronLeft className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" className="px-5 font-black text-[10px] uppercase tracking-widest hover:bg-white hover:shadow-sm rounded-lg h-8 transition-all text-slate-700" onClick={onToday}>
+                    <Button variant="ghost" className="px-2 sm:px-5 font-black text-[10px] uppercase tracking-widest hover:bg-white hover:shadow-sm rounded-lg h-8 transition-all text-slate-700" onClick={onToday}>
                         {t("calendar.today")}
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => navigate(1)} className="h-8 w-8 hover:bg-white hover:shadow-sm rounded-lg transition-all text-slate-600">
+                    <Button variant="ghost" size="icon" aria-label={t("calendar.next")} onClick={() => navigate(1)} className="md:size-8 hover:bg-white hover:shadow-sm rounded-lg transition-all text-slate-600">
                         <ChevronRight className="h-4 w-4" />
                     </Button>
                 </div>

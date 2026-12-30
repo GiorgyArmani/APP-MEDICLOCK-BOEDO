@@ -151,7 +151,7 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
         setExtras(extras.map((e, i) => (i === index ? { ...e, ...change } : e)))
 
     return (
-        <div className="grid items-start gap-6 lg:grid-cols-[1fr_340px]">
+        <div className="grid items-start gap-6 xl:grid-cols-[1fr_340px]">
             <div className="min-w-0 space-y-6">
                 <Tabs value={mode} onValueChange={(v) => setMode(v as LiquidationMode)}>
                     <TabsList className="grid w-full max-w-lg grid-cols-3">
@@ -208,8 +208,8 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                             {rows.length === 0 ? (
                                 <p className="py-6 text-center text-slate-500">No hay guardias confirmadas en este período</p>
                             ) : (
-                                <Table>
-                                    <TableHeader>
+                                <Table className="max-md:block">
+                                    <TableHeader className="max-md:hidden">
                                         <TableRow>
                                             <TableHead>Fecha</TableHead>
                                             <TableHead>Guardia</TableHead>
@@ -219,19 +219,19 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                                             <TableHead className="text-right">Importe</TableHead>
                                         </TableRow>
                                     </TableHeader>
-                                    <TableBody>
+                                    <TableBody className="max-md:block">
                                         {rows.map((row) => {
                                             const { shift, label, value, rateValue, holiday, warnings } = row
                                             const presentismo = getPresentismo(shift)
                                             const name = `${formatDate(shift.shift_date)}, ${label}`
                                             const notes = [...warnings, ...(presentismo.startsWith("Tardanza") ? [presentismo] : [])]
                                             return (
-                                                <TableRow key={shift.id}>
-                                                    <TableCell className="tabular-nums">
+                                                <TableRow key={shift.id} className="max-md:grid max-md:grid-cols-2 max-md:py-3">
+                                                    <TableCell className="tabular-nums max-md:row-start-1">
                                                         <p>{formatDate(shift.shift_date)}</p>
                                                         <p className="text-xs text-slate-500">{formatTime(shift.clock_in)} – {formatTime(shift.clock_out)}</p>
                                                     </TableCell>
-                                                    <TableCell className="whitespace-normal">
+                                                    <TableCell className="whitespace-normal max-md:col-span-2">
                                                         <p className="font-medium text-slate-900">{label}</p>
                                                         {notes.length > 0 && <p className="text-xs font-medium text-amber-700">{notes.join(" · ")}</p>}
                                                         {shift.doctor_notes && <p className="text-xs text-slate-700"><strong>Nota del médico:</strong> {shift.doctor_notes}</p>}
@@ -246,19 +246,21 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                                                             />
                                                         )}
                                                     </TableCell>
-                                                    <TableCell className="text-right">
+                                                    <TableCell className="text-right max-md:text-left">
+                                                        <span className="block text-xs text-slate-500 md:hidden">Horas</span>
                                                         <Input
                                                             type="number"
                                                             min="0"
                                                             step="0.01"
                                                             inputMode="decimal"
                                                             aria-label={`Horas del ${name}`}
-                                                            className="ml-auto w-16 px-2 text-right tabular-nums [&::-webkit-inner-spin-button]:appearance-none"
+                                                            className="ml-auto w-16 max-md:mt-1 max-md:w-full px-2 text-right tabular-nums [&::-webkit-inner-spin-button]:appearance-none"
                                                             value={value}
                                                             onChange={(e) => setEditedHours({ ...editedHours, [shift.id]: e.target.value })}
                                                         />
                                                     </TableCell>
-                                                    <TableCell className="text-right">
+                                                    <TableCell className="text-right max-md:text-left">
+                                                        <span className="block text-xs text-slate-500 md:hidden">Valor hora ($)</span>
                                                         <Input
                                                             type="number"
                                                             min="0"
@@ -266,18 +268,21 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                                                             inputMode="decimal"
                                                             aria-label={`Valor hora del ${name}`}
                                                             placeholder="Falta"
-                                                            className="ml-auto w-24 px-2 text-right tabular-nums"
+                                                            className="ml-auto w-24 max-md:mt-1 max-md:w-full px-2 text-right tabular-nums"
                                                             value={rateValue}
                                                             onChange={(e) => setEditedRates({ ...editedRates, [shift.id]: e.target.value })}
                                                         />
                                                     </TableCell>
-                                                    <TableCell>
-                                                        <div className="flex h-9 items-center gap-1.5">
-                                                            <Checkbox
-                                                                aria-label={`Feriado: ${name}`}
-                                                                checked={holiday !== undefined}
-                                                                onCheckedChange={(checked) => setHolidays({ ...holidays, [shift.id]: checked ? generalValue(HOLIDAY_KEY) : undefined })}
-                                                            />
+                                                    <TableCell className="max-md:col-span-2 max-md:py-0">
+                                                        <div className="flex h-9 items-center gap-1.5 max-md:h-12">
+                                                            <label className="flex items-center gap-2 max-md:min-h-11 max-md:pr-3">
+                                                                <Checkbox
+                                                                    aria-label={`Feriado: ${name}`}
+                                                                    checked={holiday !== undefined}
+                                                                    onCheckedChange={(checked) => setHolidays({ ...holidays, [shift.id]: checked ? generalValue(HOLIDAY_KEY) : undefined })}
+                                                                />
+                                                                <span className="md:hidden">Feriado</span>
+                                                            </label>
                                                             {holiday !== undefined && (
                                                                 <>
                                                                     <Input
@@ -286,7 +291,7 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                                                                         step="0.01"
                                                                         inputMode="decimal"
                                                                         aria-label={`Porcentaje de feriado: ${name}`}
-                                                                        className="w-14 px-2 text-right tabular-nums [&::-webkit-inner-spin-button]:appearance-none"
+                                                                        className="w-14 max-md:w-20 px-2 text-right tabular-nums [&::-webkit-inner-spin-button]:appearance-none"
                                                                         value={holiday}
                                                                         onChange={(e) => setHolidays({ ...holidays, [shift.id]: e.target.value })}
                                                                     />
@@ -295,7 +300,7 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                                                             )}
                                                         </div>
                                                     </TableCell>
-                                                    <TableCell className="text-right font-medium tabular-nums">{formatMoney(hoursAmount(row) + holidayAmount(row))}</TableCell>
+                                                    <TableCell className="text-right font-medium tabular-nums max-md:col-start-2 max-md:row-start-1 max-md:text-base max-md:font-bold">{formatMoney(hoursAmount(row) + holidayAmount(row))}</TableCell>
                                                 </TableRow>
                                             )
                                         })}
@@ -316,8 +321,8 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                             {admissions.length === 0 ? (
                                 <p className="py-6 text-center text-slate-500">No hay internaciones registradas en este período</p>
                             ) : (
-                                <Table>
-                                    <TableHeader>
+                                <Table className="max-md:block">
+                                    <TableHeader className="max-md:hidden">
                                         <TableRow>
                                             <TableHead>Fecha</TableHead>
                                             <TableHead>Paciente</TableHead>
@@ -326,14 +331,14 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                                             <TableHead><span className="sr-only">Acciones</span></TableHead>
                                         </TableRow>
                                     </TableHeader>
-                                    <TableBody>
+                                    <TableBody className="max-md:block">
                                         {admissions.map((a) => (
-                                            <TableRow key={a.id}>
-                                                <TableCell className="tabular-nums">{formatDate(a.shifts.shift_date)}</TableCell>
-                                                <TableCell className="font-medium text-slate-900">{a.patient_name}</TableCell>
-                                                <TableCell className="tabular-nums">{a.document_number}</TableCell>
-                                                <TableCell>{ADMISSION_ORIGIN_LABELS[a.origin]}</TableCell>
-                                                <TableCell className="text-right">
+                                            <TableRow key={a.id} className="max-md:relative max-md:block max-md:py-2 max-md:pr-14">
+                                                <TableCell className="tabular-nums max-md:block max-md:py-0.5">{formatDate(a.shifts.shift_date)}</TableCell>
+                                                <TableCell className="font-medium text-slate-900 max-md:block max-md:whitespace-normal max-md:py-0.5">{a.patient_name}</TableCell>
+                                                <TableCell className="tabular-nums max-md:block max-md:py-0.5"><span className="text-slate-500 md:hidden">Documento </span>{a.document_number}</TableCell>
+                                                <TableCell className="max-md:block max-md:py-0.5">{ADMISSION_ORIGIN_LABELS[a.origin]}</TableCell>
+                                                <TableCell className="text-right max-md:absolute max-md:right-0 max-md:top-1">
                                                     <AdmissionDialog shifts={shiftOptions} admission={a} />
                                                 </TableCell>
                                             </TableRow>
@@ -355,7 +360,7 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                         {extras.map((extra, i) => (
                             <div key={i} className="flex gap-2">
                                 <Input aria-label={`Concepto ${i + 1}`} placeholder="Concepto" value={extra.concept} onChange={(e) => updateExtra(i, { concept: e.target.value })} />
-                                <Input aria-label={`Monto ${i + 1}`} placeholder="Monto" type="number" step="0.01" className="w-36 text-right tabular-nums" value={extra.amount} onChange={(e) => updateExtra(i, { amount: e.target.value })} />
+                                <Input aria-label={`Monto ${i + 1}`} placeholder="Monto" type="number" step="0.01" className="w-28 shrink-0 text-right tabular-nums sm:w-36" value={extra.amount} onChange={(e) => updateExtra(i, { amount: e.target.value })} />
                                 <Button type="button" variant="ghost" size="icon" aria-label={`Quitar concepto ${i + 1}`} onClick={() => setExtras(extras.filter((_, j) => j !== i))}>
                                     <Trash2 className="h-4 w-4 text-red-600" aria-hidden />
                                 </Button>
@@ -369,7 +374,7 @@ export function LiquidationForm({ doctor, from, to, data }: LiquidationFormProps
                 </Card>
             </div>
 
-            <Card className="lg:sticky lg:top-20">
+            <Card className="xl:sticky xl:top-20">
                 <CardHeader>
                     <CardTitle>{doctor.full_name}</CardTitle>
                     <CardDescription>{formatDate(from)} – {formatDate(to)}</CardDescription>

@@ -41,7 +41,11 @@ export default async function AdminCalendarPage({ searchParams }: AdminCalendarP
     ])
 
     return (
-        <div className="px-4 py-8 sm:px-6">
+        <div className="px-4 py-8 pb-28 sm:px-6 lg:pb-8">
+            {/* FAB for mobile */}
+            <div className="fixed bottom-6 right-6 z-40 lg:hidden">
+                <CreateShiftDialog doctors={doctors} variant="fab" />
+            </div>
             <div className="container mx-auto space-y-6">
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
