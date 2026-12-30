@@ -103,11 +103,11 @@ function Header() {
           <Button asChild variant="ghost" className="hidden h-10 font-semibold text-slate-700 sm:inline-flex">
             <Link href="/login">{t("landing.nav.login")}</Link>
           </Button>
-          <Button asChild className="h-10 font-semibold">
-            <Link href={CONTACT_URL} target="_blank" rel="noopener noreferrer">
-              <span className="sm:hidden">{t("landing.nav.login")}</span>
-              <span className="hidden sm:inline">{t("landing.nav.cta")}</span>
-            </Link>
+          <Button asChild className="h-10 font-semibold sm:hidden">
+            <Link href="/login">{t("landing.nav.login")}</Link>
+          </Button>
+          <Button asChild className="hidden h-10 font-semibold sm:inline-flex">
+            <Link href={CONTACT_URL} target="_blank" rel="noopener noreferrer">{t("landing.nav.cta")}</Link>
           </Button>
         </div>
       </div>
