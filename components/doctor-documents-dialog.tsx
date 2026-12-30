@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Download, Eye, FileText } from "lucide-react"
 
-/** DNI, license and CV of a doctor, shared by the admin and honorarios panels. */
+/** DNI, license, degree and CV of a doctor, shared by the admin and honorarios panels. */
 export function DoctorDocumentsDialog({ doctor }: { doctor: Doctor }) {
     const [result, setResult] = useState<Awaited<ReturnType<typeof getDoctorDocuments>> | null>(null)
     const [preview, setPreview] = useState<DoctorDocument | null>(null)

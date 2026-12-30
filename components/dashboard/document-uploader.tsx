@@ -53,7 +53,7 @@ export function DocumentUploader({ documents }: { documents: DoctorDocument[] })
     }
 
     return (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
             {DOCUMENT_KINDS.map((kind) => {
                 const document = documents.find((d) => d.kind === kind)
                 const ActionIcon = uploading === kind ? Loader2 : document ? RefreshCw : Upload

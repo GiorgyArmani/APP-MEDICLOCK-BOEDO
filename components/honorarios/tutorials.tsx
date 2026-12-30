@@ -342,11 +342,11 @@ const TUTORIALS: Tutorial[] = [
             },
             {
                 title: "Mira o descarga sus documentos",
-                body: "En Médicos, toca «Documentos» para ver o descargar el DNI, la matrícula y el CV. Los sube cada médico desde su cuenta; a los nuevos la app se los pide al entrar.",
+                body: "En Médicos, toca «Documentos» para ver o descargar el DNI, la matrícula, el título y el currículum. Los sube cada médico desde su cuenta; a los nuevos la app se los pide al entrar.",
                 path: "/honorarios/doctors",
                 screen: (
                     <MockCard title="Documentos de Laura Gómez">
-                        {["DNI", "Matrícula", "CV"].map((label, i) => (
+                        {["DNI", "Matrícula", "Título", "Currículum"].map((label, i) => (
                             <div key={label} className="flex items-center justify-between gap-3">
                                 <p className="font-semibold text-slate-900">{label}</p>
                                 <div className="flex gap-2">

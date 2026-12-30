@@ -306,7 +306,7 @@ export function DoctorTutorials() {
                     body: t("doctorTutorials.documents.body1"),
                     screen: (
                         <Screen title={t("documents.title")}>
-                            {(["dni", "matricula", "cv"] as const).map((kind, i) => (
+                            {(["dni", "matricula", "titulo", "cv"] as const).map((kind, i) => (
                                 <MockCard key={kind}>
                                     <MockField label={t(`documents.${kind}`)}><MockButton tap={i === 0} className="w-full"><Upload />{t("documents.choose")}</MockButton></MockField>
                                 </MockCard>
