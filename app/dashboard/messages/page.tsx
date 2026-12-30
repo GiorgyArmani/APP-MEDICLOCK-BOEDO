@@ -11,6 +11,11 @@ export default async function DoctorMessagesPage() {
         redirect("/login")
     }
 
+    // This thread is with the administration itself
+    if (currentDoctor.role === "administrator") {
+        redirect("/admin/messages")
+    }
+
     // In the doctor's view, doctorId and currentUserId are the same
     // recipientName is "Administración" because they are talking to the office
 

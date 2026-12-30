@@ -3,6 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import type { Doctor } from "@/lib/supabase/types"
+import { DoctorDocumentsDialog } from "@/components/doctor-documents-dialog"
 import { DoctorProfileDialog } from "@/components/doctor-profile-dialog"
 import { UserAvatar } from "@/components/layout/user-avatar"
 import { Badge } from "@/components/ui/badge"
@@ -57,6 +58,7 @@ export function HonorariosDoctorsList({ doctors }: { doctors: Doctor[] }) {
                                     </TableCell>
                                     <TableCell className="pr-5">
                                         <div className="flex justify-end gap-2">
+                                            <DoctorDocumentsDialog doctor={doctor} />
                                             <DoctorProfileDialog doctor={doctor} />
                                             <Button asChild size="sm"><Link href={`/honorarios/liquidation?doctor=${doctor.id}`}>Liquidar</Link></Button>
                                         </div>

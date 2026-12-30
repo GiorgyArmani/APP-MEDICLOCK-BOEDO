@@ -39,19 +39,17 @@ export default async function DoctorCalendarPage({ searchParams }: DoctorCalenda
     // Filter shifts for privacy:
     // 1. Own assigned shifts
     // 2. Free shifts
-    const visibleShifts = currentDoctor.role === "administrator"
-        ? fetchedShifts
-        : fetchedShifts.filter((s: Shift) => {
-            // Own shifts
-            if (s.doctor_id === currentDoctor.id) return true
+    const visibleShifts = fetchedShifts.filter((s: Shift) => {
+        // Own shifts
+        if (s.doctor_id === currentDoctor.id) return true
 
-            // Free shifts
-            if (s.shift_type === "free" || s.status === "free" || s.status === "free_pending") {
-                return true
-            }
+        // Free shifts
+        if (s.shift_type === "free" || s.status === "free" || s.status === "free_pending") {
+            return true
+        }
 
-            return false
-        })
+        return false
+    })
 
     return (
         <div className="px-4 py-8 sm:px-6">

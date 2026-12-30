@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { saveAdmission, type LiquidationAdmission } from "@/lib/actions/liquidation"
-import type { AdmissionOrigin } from "@/lib/supabase/types"
+import { saveAdmission } from "@/lib/actions/liquidation"
+import type { AdmissionOrigin, ShiftAdmission } from "@/lib/supabase/types"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -17,11 +17,12 @@ interface AdmissionDialogProps {
     /** Shifts the admission can belong to */
     shifts: { id: string; label: string }[]
     /** Admission to correct; without it, a new one is added */
-    admission?: LiquidationAdmission
+    admission?: ShiftAdmission
+    onSaved?: () => void
 }
 
-/** Lets billing add or correct an admission without reopening the shift. */
-export function AdmissionDialog({ shifts, admission }: AdmissionDialogProps) {
+/** Lets billing and administrators add or correct an admission without reopening the shift. */
+export function AdmissionDialog({ shifts, admission, onSaved }: AdmissionDialogProps) {
     const router = useRouter()
     const [open, setOpen] = useState(false)
     const [isPending, startTransition] = useTransition()
@@ -45,6 +46,7 @@ export function AdmissionDialog({ shifts, admission }: AdmissionDialogProps) {
             }
             toast.success(admission ? "Internación corregida" : "Internación agregada")
             setOpen(false)
+            onSaved?.()
             router.refresh()
         })
     }
@@ -72,7 +74,7 @@ export function AdmissionDialog({ shifts, admission }: AdmissionDialogProps) {
                     {!admission && (
                         <div className="space-y-1.5">
                             <Label htmlFor="admission-shift">Guardia</Label>
-                            <Select name="shift" required>
+                            <Select name="shift" defaultValue={shifts.length === 1 ? shifts[0].id : undefined} required>
                                 <SelectTrigger id="admission-shift" className="w-full"><SelectValue placeholder="Selecciona la guardia" /></SelectTrigger>
                                 <SelectContent>
                                     {shifts.map((s) => <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>)}

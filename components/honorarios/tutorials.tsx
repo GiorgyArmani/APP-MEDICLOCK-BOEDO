@@ -318,7 +318,7 @@ const TUTORIALS: Tutorial[] = [
         id: "doctors",
         tab: "Médicos y reportes",
         title: "Corregir datos de un médico y exportar reportes",
-        intro: "Dos tareas cortas que ayudan a que los PDF y las planillas salgan bien.",
+        intro: "Tareas cortas que ayudan a que los PDF y las planillas salgan bien.",
         path: "/honorarios/reports",
         linkLabel: "Ir a Reportes",
         steps: [
@@ -337,6 +337,24 @@ const TUTORIALS: Tutorial[] = [
                                 <MockButton>Liquidar</MockButton>
                             </div>
                         </div>
+                    </MockCard>
+                ),
+            },
+            {
+                title: "Mira o descarga sus documentos",
+                body: "En Médicos, toca «Documentos» para ver o descargar el DNI, la matrícula y el CV. Los sube cada médico desde su cuenta; a los nuevos la app se los pide al entrar.",
+                path: "/honorarios/doctors",
+                screen: (
+                    <MockCard title="Documentos de Laura Gómez">
+                        {["DNI", "Matrícula", "CV"].map((label, i) => (
+                            <div key={label} className="flex items-center justify-between gap-3">
+                                <p className="font-semibold text-slate-900">{label}</p>
+                                <div className="flex gap-2">
+                                    <MockButton variant="outline">Ver</MockButton>
+                                    <MockButton variant="outline" tap={i === 0}>Descargar</MockButton>
+                                </div>
+                            </div>
+                        ))}
                     </MockCard>
                 ),
             },

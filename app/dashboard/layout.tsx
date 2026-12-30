@@ -1,4 +1,6 @@
 import { getCurrentDoctor } from "@/lib/actions/auth"
+import { mustUploadDocuments } from "@/lib/actions/documents"
+import { DocumentsSection } from "@/components/dashboard/documents-section"
 import { redirect } from "next/navigation"
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { AppHeader } from "@/components/layout/app-header"
@@ -16,10 +18,6 @@ export default async function DashboardLayout({
         redirect("/login")
     }
 
-    if (doctor.role === "administrator") {
-        redirect("/admin")
-    }
-
     if (doctor.role === "honorarios") {
         redirect("/honorarios")
     }
@@ -29,7 +27,7 @@ export default async function DashboardLayout({
             <div className="flex min-h-screen">
                 <AppSidebar doctor={doctor} />
                 <SidebarLayoutContent doctor={doctor}>
-                    {children}
+                    {(await mustUploadDocuments()) ? <DocumentsSection doctorId={doctor.id} required /> : children}
                 </SidebarLayoutContent>
             </div>
         </SidebarProvider>

@@ -5,7 +5,11 @@ import { useRouter } from "next/navigation"
 import { getShiftAdmissions, removeAdmission, reopenShift } from "@/lib/actions/liquidation"
 import type { Shift, ShiftAdmission } from "@/lib/supabase/types"
 import { ConfirmButton } from "@/components/confirm-button"
+import { AdmissionDialog } from "@/components/honorarios/admission-dialog"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { SHIFT_TYPES } from "@/lib/constants/shift-types"
+import { getArgentinaTodayString } from "@/lib/utils/date-utils"
+import { formatDateOnly } from "@/lib/utils/liquidation"
 import { ADMISSION_ORIGIN_LABELS } from "@/lib/utils/export-utils"
 import { Trash2 } from "lucide-react"
 import { toast } from "sonner"
@@ -16,19 +20,28 @@ interface AdmissionsDialogProps {
     onOpenChange: (open: boolean) => void
 }
 
-/** Admissions of a shift for administrators: they remove them and reopen closed shifts. */
+/** Admissions of a shift for administrators: they add, correct and remove them, and reopen closed shifts. */
 export function AdmissionsDialog({ shift, open, onOpenChange }: AdmissionsDialogProps) {
     const router = useRouter()
     const [isPending, startTransition] = useTransition()
     const [loaded, setLoaded] = useState<{ admissions: ShiftAdmission[]; error?: string } | null>(null)
 
+    const shiftOptions = [
+        {
+            id: shift.id,
+            label: `${formatDateOnly(shift.shift_date)} · ${SHIFT_TYPES.find((st) => st.value === shift.shift_category)?.label ?? shift.shift_category}`,
+        },
+    ]
+    const canAdd = !!shift.doctor_id && shift.shift_date <= getArgentinaTodayString()
+
+    const load = () => getShiftAdmissions(shift.id).catch(() => ({ admissions: [], error: "Intenta nuevamente" }))
+    const reload = async () => setLoaded(await load())
+
     useEffect(() => {
         if (!open) return
         let active = true
         setLoaded(null)
-        getShiftAdmissions(shift.id)
-            .catch(() => ({ admissions: [], error: "Intenta nuevamente" }))
-            .then((result) => active && setLoaded(result))
+        load().then((result) => active && setLoaded(result))
         return () => {
             active = false
         }
@@ -80,6 +93,7 @@ export function AdmissionsDialog({ shift, open, onOpenChange }: AdmissionsDialog
                                     <p className="truncate font-semibold text-slate-900">{a.patient_name}</p>
                                     <p className="tabular-nums text-slate-500">{a.document_number} · {ADMISSION_ORIGIN_LABELS[a.origin]}</p>
                                 </div>
+                                <AdmissionDialog shifts={shiftOptions} admission={a} onSaved={reload} />
                                 <ConfirmButton
                                     title="¿Quitar esta internación?"
                                     description={`Se eliminará el registro de ${a.patient_name} y no se pagará.`}
@@ -95,6 +109,9 @@ export function AdmissionsDialog({ shift, open, onOpenChange }: AdmissionsDialog
                             </li>
                         ))}
                     </ul>
+                )}
+                {loaded && !loaded.error && canAdd && (
+                    <div><AdmissionDialog shifts={shiftOptions} onSaved={reload} /></div>
                 )}
                 {shift.closed_at && (
                     <DialogFooter>

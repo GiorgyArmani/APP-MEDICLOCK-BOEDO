@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation"
 import { getCurrentDoctor } from "@/lib/actions/auth"
+import { hasPendingDocuments } from "@/lib/actions/documents"
 import { getDoctorShiftsByDateRange } from "@/lib/actions/shifts"
 import { StatsCards } from "@/components/dashboard/stats-cards"
 import { ShiftsList } from "@/components/dashboard/shifts-list"
@@ -31,24 +32,25 @@ export default async function DashboardPage() {
   const dateTo = format(windowTo, "yyyy-MM-dd")
 
   // Fetch shifts for the range
-  const fetchedShifts = await getDoctorShiftsByDateRange(dateFrom, dateTo)
+  const [fetchedShifts, pendingDocuments] = await Promise.all([
+    getDoctorShiftsByDateRange(dateFrom, dateTo),
+    hasPendingDocuments(),
+  ])
 
   // Filter shifts for privacy:
   // 1. Own assigned shifts
   // 2. Free shifts (available for anyone to take)
-  const visibleShifts = doctor.role === "administrator"
-    ? fetchedShifts
-    : fetchedShifts.filter((s: Shift) => {
-      // Own shifts
-      if (s.doctor_id === doctor.id) return true
+  const visibleShifts = fetchedShifts.filter((s: Shift) => {
+    // Own shifts
+    if (s.doctor_id === doctor.id) return true
 
-      // Free shifts
-      if (s.shift_type === "free" || s.status === "free" || s.status === "free_pending") {
-        return true
-      }
+    // Free shifts
+    if (s.shift_type === "free" || s.status === "free" || s.status === "free_pending") {
+      return true
+    }
 
-      return false
-    })
+    return false
+  })
 
   return (
     <main className="container mx-auto space-y-8 px-4 py-8 sm:px-6">
@@ -74,6 +76,18 @@ export default async function DashboardPage() {
           </Button>
         </div>
       </div>
+
+      {pendingDocuments && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
+          <div>
+            <p className="font-bold text-amber-950"><T k="documents.noticeTitle" /></p>
+            <p className="text-sm text-amber-900"><T k="documents.noticeBody" /></p>
+          </div>
+          <Button asChild className="h-10 rounded-xl">
+            <Link href="/dashboard/profile"><T k="documents.noticeAction" /></Link>
+          </Button>
+        </div>
+      )}
 
       <RemindersCard />
 

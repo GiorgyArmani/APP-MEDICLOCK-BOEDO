@@ -160,7 +160,7 @@ export function ShiftCard({ shift, doctorId }: ShiftCardProps) {
 
   const canAcceptFreeShift = (shift.status === "free" || shift.status === "free_pending")
   const isAssignedToMe = shift.doctor_id === doctorId
-  // Administrators use this card in /admin/my-shifts and cannot enter /dashboard
+  // Administrators also use this card in /admin/my-shifts, which has its own closing section
   const closingHref = pathname.startsWith("/admin") ? "/admin/my-shifts#closing" : "/dashboard/closing"
 
   return (

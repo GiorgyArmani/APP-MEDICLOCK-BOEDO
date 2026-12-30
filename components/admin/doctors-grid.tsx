@@ -5,6 +5,7 @@ import type { Doctor, Shift } from "@/lib/supabase/types"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
+import { DoctorDocumentsDialog } from "@/components/doctor-documents-dialog"
 import { DoctorProfileDialog } from "@/components/doctor-profile-dialog"
 import { matchesName } from "@/lib/utils/names"
 import { Mail, Phone, Calendar, User, Search } from "lucide-react"
@@ -107,8 +108,9 @@ export function DoctorsGrid({ doctors, shifts }: DoctorsGridProps) {
                                 </div>
                             </div>
                             {/* The card itself opens the calendar */}
-                            <div onClick={(e) => e.stopPropagation()}>
+                            <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
                                 <DoctorProfileDialog doctor={doctor} />
+                                {doctor.role !== "honorarios" && <DoctorDocumentsDialog doctor={doctor} />}
                             </div>
                         </CardContent>
                     </Card>

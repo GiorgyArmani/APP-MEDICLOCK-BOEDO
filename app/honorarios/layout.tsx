@@ -16,8 +16,8 @@ export default async function HonorariosLayout({
         redirect("/login")
     }
 
-    if (doctor.role !== "honorarios") {
-        redirect(doctor.role === "administrator" ? "/admin" : "/dashboard")
+    if (doctor.role !== "honorarios" && doctor.role !== "administrator") {
+        redirect("/dashboard")
     }
 
     return (

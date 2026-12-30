@@ -17,8 +17,8 @@ export default async function HonorariosCalendarPage({ searchParams }: Honorario
         redirect("/login")
     }
 
-    if (currentDoctor.role !== "honorarios") {
-        redirect(currentDoctor.role === "administrator" ? "/admin" : "/dashboard")
+    if (currentDoctor.role !== "honorarios" && currentDoctor.role !== "administrator") {
+        redirect("/dashboard")
     }
 
     // Resolve month/year from searchParams (default: current month)

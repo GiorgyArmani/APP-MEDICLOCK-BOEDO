@@ -17,6 +17,7 @@ import {
     FileText,
     GraduationCap,
     History,
+    IdCard,
     LayoutDashboard,
     LogOut,
     MapPin,
@@ -42,39 +43,49 @@ export function AppSidebar({ doctor }: AppSidebarProps) {
     const isHonorarios = doctor.role === "honorarios"
     const homeHref = isAdmin ? "/admin" : isHonorarios ? "/honorarios" : "/dashboard"
 
-    const navItems = isAdmin
-        ? [
-            { href: "/admin", label: t("nav.dashboard"), icon: LayoutDashboard },
-            { href: "/admin/calendar", label: t("nav.calendar"), icon: Calendar },
-            { href: "/admin/my-shifts", label: t("nav.myShifts"), icon: Clock },
-            { href: "/admin/doctors", label: t("nav.doctors"), icon: Users },
-            { href: "/admin/messages", label: t("nav.messages"), icon: MessageSquare },
-            ...(GEOFENCE_ENABLED ? [{ href: "/admin/locations", label: t("nav.locations"), icon: MapPin }] : []),
-        ]
-        : isHonorarios
-            ? [
-                { href: "/honorarios", label: t("nav.dashboard"), icon: LayoutDashboard },
-                { href: "/honorarios/liquidation", label: t("nav.liquidation"), icon: Calculator },
-                { href: "/honorarios/history", label: t("nav.history"), icon: History },
-                { href: "/honorarios/values", label: t("nav.values"), icon: CircleDollarSign },
-                { href: "/honorarios/doctors", label: t("nav.doctors"), icon: Users },
-                { href: "/honorarios/calendar", label: t("nav.calendar"), icon: Calendar },
-                { href: "/honorarios/reports", label: t("nav.reports"), icon: FileText },
-                { href: "/honorarios/tutorials", label: t("nav.tutorials"), icon: GraduationCap },
-            ]
-            : [
-                { href: "/dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
-                { href: "/dashboard/calendar", label: t("nav.calendar"), icon: Calendar },
-                { href: "/dashboard/shifts", label: t("nav.shifts"), icon: Stethoscope },
-                { href: "/dashboard/closing", label: t("nav.closing"), icon: ClipboardCheck },
-                { href: "/dashboard/availability", label: t("nav.availability"), icon: CalendarClock },
-                { href: "/dashboard/messages", label: t("nav.messages"), icon: MessageSquare },
-                { href: "/dashboard/tutorials", label: t("nav.tutorials"), icon: GraduationCap },
-            ]
+    const honorariosItems = [
+        { href: "/honorarios", label: t("nav.dashboard"), icon: LayoutDashboard },
+        { href: "/honorarios/liquidation", label: t("nav.liquidation"), icon: Calculator },
+        { href: "/honorarios/history", label: t("nav.history"), icon: History },
+        { href: "/honorarios/values", label: t("nav.values"), icon: CircleDollarSign },
+        { href: "/honorarios/doctors", label: t("nav.doctors"), icon: Users },
+        { href: "/honorarios/calendar", label: t("nav.calendar"), icon: Calendar },
+        { href: "/honorarios/reports", label: t("nav.reports"), icon: FileText },
+        { href: "/honorarios/tutorials", label: t("nav.tutorials"), icon: GraduationCap },
+    ]
+    const doctorItems = [
+        { href: "/dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
+        { href: "/dashboard/calendar", label: t("nav.calendar"), icon: Calendar },
+        { href: "/dashboard/shifts", label: t("nav.shifts"), icon: Stethoscope },
+        { href: "/dashboard/closing", label: t("nav.closing"), icon: ClipboardCheck },
+        { href: "/dashboard/availability", label: t("nav.availability"), icon: CalendarClock },
+        // Administrators answer from /admin/messages
+        ...(isAdmin ? [] : [{ href: "/dashboard/messages", label: t("nav.messages"), icon: MessageSquare }]),
+        { href: "/dashboard/profile", label: t("nav.profile"), icon: IdCard },
+        { href: "/dashboard/tutorials", label: t("nav.tutorials"), icon: GraduationCap },
+    ]
 
-    // A role's home ("/admin") must not stay active on its sub-pages ("/admin/calendar").
+    const navSections = isAdmin
+        ? [
+            {
+                title: t("nav.sectionAdmin"),
+                items: [
+                    { href: "/admin", label: t("nav.dashboard"), icon: LayoutDashboard },
+                    { href: "/admin/calendar", label: t("nav.calendar"), icon: Calendar },
+                    { href: "/admin/my-shifts", label: t("nav.myShifts"), icon: Clock },
+                    { href: "/admin/doctors", label: t("nav.doctors"), icon: Users },
+                    { href: "/admin/messages", label: t("nav.messages"), icon: MessageSquare },
+                    ...(GEOFENCE_ENABLED ? [{ href: "/admin/locations", label: t("nav.locations"), icon: MapPin }] : []),
+                ],
+            },
+            { title: t("nav.sectionHonorarios"), items: honorariosItems },
+            { title: t("nav.sectionDoctor"), items: doctorItems },
+        ]
+        : [{ title: t("nav.menuLabel"), items: isHonorarios ? honorariosItems : doctorItems }]
+
+    // A section's home ("/admin") must not stay active on its sub-pages ("/admin/calendar").
     const isActive = (href: string) =>
-        href === homeHref ? pathname === href : pathname === href || pathname.startsWith(href + "/")
+        ["/admin", "/honorarios", "/dashboard"].includes(href) ? pathname === href : pathname === href || pathname.startsWith(href + "/")
 
     const collapsed = isCollapsed && !isMobileOpen
 
@@ -106,35 +117,39 @@ export function AppSidebar({ doctor }: AppSidebarProps) {
 
                 {/* Navigation */}
                 <nav aria-label={t("nav.menuLabel")} className="flex-1 overflow-y-auto px-3 py-5">
-                    <p className={cn("mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500", collapsed && "lg:sr-only")}>
-                        {t("nav.menuLabel")}
-                    </p>
-                    <ul className="space-y-1">
-                        {navItems.map((item) => {
-                            const Icon = item.icon
-                            const active = isActive(item.href)
-                            return (
-                                <li key={item.href}>
-                                    <Link
-                                        href={item.href}
-                                        onClick={() => setIsMobileOpen(false)}
-                                        aria-current={active ? "page" : undefined}
-                                        title={collapsed ? item.label : undefined}
-                                        className={cn(
-                                            "flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                                            active
-                                                ? "bg-primary text-white shadow-lg shadow-blue-950/40"
-                                                : "text-slate-300 hover:bg-white/5 hover:text-white",
-                                            collapsed && "lg:justify-center lg:px-0",
-                                        )}
-                                    >
-                                        <Icon className="h-5 w-5 shrink-0" aria-hidden />
-                                        <span className={cn(collapsed && "lg:sr-only")}>{item.label}</span>
-                                    </Link>
-                                </li>
-                            )
-                        })}
-                    </ul>
+                    {navSections.map((section) => (
+                        <div key={section.title} className="mb-6 last:mb-0">
+                            <p className={cn("mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500", collapsed && "lg:sr-only")}>
+                                {section.title}
+                            </p>
+                            <ul className="space-y-1">
+                                {section.items.map((item) => {
+                                    const Icon = item.icon
+                                    const active = isActive(item.href)
+                                    return (
+                                        <li key={item.href}>
+                                            <Link
+                                                href={item.href}
+                                                onClick={() => setIsMobileOpen(false)}
+                                                aria-current={active ? "page" : undefined}
+                                                title={collapsed ? item.label : undefined}
+                                                className={cn(
+                                                    "flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                                                    active
+                                                        ? "bg-primary text-white shadow-lg shadow-blue-950/40"
+                                                        : "text-slate-300 hover:bg-white/5 hover:text-white",
+                                                    collapsed && "lg:justify-center lg:px-0",
+                                                )}
+                                            >
+                                                <Icon className="h-5 w-5 shrink-0" aria-hidden />
+                                                <span className={cn(collapsed && "lg:sr-only")}>{item.label}</span>
+                                            </Link>
+                                        </li>
+                                    )
+                                })}
+                            </ul>
+                        </div>
+                    ))}
                 </nav>
 
                 {/* Account */}

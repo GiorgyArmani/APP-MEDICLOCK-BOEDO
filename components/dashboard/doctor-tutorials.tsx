@@ -293,6 +293,29 @@ export function DoctorTutorials() {
                 },
             ],
         },
+        {
+            id: "documents",
+            tab: t("doctorTutorials.documents.tab"),
+            title: t("doctorTutorials.documents.title"),
+            intro: t("doctorTutorials.documents.intro"),
+            path: "/dashboard/profile",
+            linkLabel: t("doctorTutorials.documents.link"),
+            steps: [
+                {
+                    title: t("doctorTutorials.documents.title1"),
+                    body: t("doctorTutorials.documents.body1"),
+                    screen: (
+                        <Screen title={t("documents.title")}>
+                            {(["dni", "matricula", "cv"] as const).map((kind, i) => (
+                                <MockCard key={kind}>
+                                    <MockField label={t(`documents.${kind}`)}><MockInput tap={i === 0}>{`${kind}.pdf`}</MockInput></MockField>
+                                </MockCard>
+                            ))}
+                        </Screen>
+                    ),
+                },
+            ],
+        },
     ]
 
     return <TutorialTabs tutorials={tutorials} phone />

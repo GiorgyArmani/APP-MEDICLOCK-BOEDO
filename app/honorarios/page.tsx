@@ -15,8 +15,8 @@ export default async function HonorariosPage() {
         redirect("/login")
     }
 
-    if (currentDoctor.role !== "honorarios") {
-        redirect(currentDoctor.role === "administrator" ? "/admin" : "/dashboard")
+    if (currentDoctor.role !== "honorarios" && currentDoctor.role !== "administrator") {
+        redirect("/dashboard")
     }
 
     // Calculate window for the current dashboard view (current month +/- 1)
