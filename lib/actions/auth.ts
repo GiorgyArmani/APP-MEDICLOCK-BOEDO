@@ -114,7 +114,7 @@ export async function signIn(email: string, password: string) {
       console.error("Sign in failed without a valid Supabase response:", error)
       return { error: "No pudimos conectar con el servidor. Espera un momento e intenta nuevamente." }
     }
-    return { error: error.message }
+    return { error: error.code === "invalid_credentials" ? "El correo o la contraseña no son correctos." : error.message }
   }
 
   revalidatePath("/", "layout")

@@ -100,10 +100,8 @@ export function UpdatePasswordForm({
       console.log('✅ Password updated successfully');
       toast.success(t("updatePassword.success"));
 
-      // Redirect to login page
-      setTimeout(() => {
-        router.push("/login");
-      }, 1500);
+      // Already logged in: home opens the panel, or the onboarding if something is pending
+      setTimeout(() => window.location.replace("/"), 1500);
 
     } catch (error: unknown) {
       console.error('❌ Password update error:', error);

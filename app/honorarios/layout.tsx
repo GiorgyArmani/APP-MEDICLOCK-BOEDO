@@ -21,7 +21,7 @@ export default async function HonorariosLayout({
     }
 
     if (await mustSetPassword()) {
-        redirect("/auth/set-password")
+        redirect("/onboarding")
     }
 
     return (

@@ -1,6 +1,5 @@
 import { getCurrentDoctor, mustSetPassword } from "@/lib/actions/auth"
 import { mustUploadDocuments } from "@/lib/actions/documents"
-import { DocumentsSection } from "@/components/dashboard/documents-section"
 import { redirect } from "next/navigation"
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { AppHeader } from "@/components/layout/app-header"
@@ -22,9 +21,8 @@ export default async function DashboardLayout({
         redirect("/honorarios")
     }
 
-    const mustUpload = await mustUploadDocuments()
-    if (!mustUpload && (await mustSetPassword())) {
-        redirect("/auth/set-password")
+    if ((await mustUploadDocuments()) || (await mustSetPassword())) {
+        redirect("/onboarding")
     }
 
     return (
@@ -32,7 +30,7 @@ export default async function DashboardLayout({
             <div className="flex min-h-screen">
                 <AppSidebar doctor={doctor} />
                 <SidebarLayoutContent doctor={doctor}>
-                    {mustUpload ? <DocumentsSection doctorId={doctor.id} required /> : children}
+                    {children}
                 </SidebarLayoutContent>
             </div>
         </SidebarProvider>
