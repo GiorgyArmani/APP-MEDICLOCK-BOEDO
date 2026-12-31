@@ -12,6 +12,13 @@ import { getArgentinaValidationDates, parseShiftDateTime, getMinutesDiffFromNow 
 import { expectedArrival, LATE_GRACE_MINUTES, scheduledHours } from "@/lib/utils/liquidation"
 import { checkGeofence, type GeoCoords } from "@/lib/geo/geofence"
 
+/** RLS lets nobody insert audit events, so call this only after the action itself was authorized. */
+async function logShiftEvent(event: ShiftEventInsert) {
+  const supabase = await getSupabaseAdminClient()
+  const { error } = await supabase.from("shift_events").insert(event)
+  if (error) console.error("Error saving shift event:", error)
+}
+
 export async function getShifts(): Promise<Shift[]> {
   const supabase = await getSupabaseServerClient()
 
@@ -280,7 +287,7 @@ export async function createShift(shiftData: CreateShiftParams) {
       event_type: "created",
       notes: isRecurring ? "Guardia periódica creada por administrador" : "Guardia creada por administrador",
     }
-    await supabase.from("shift_events").insert(eventData)
+    await logShiftEvent(eventData)
   }
 
   // One notice per assignment, also for recurring series
@@ -455,9 +462,9 @@ export async function updateShiftStatus(shiftId: string, status: ShiftStatus, do
   const eventData: ShiftEventInsert = {
     shift_id: shiftId,
     event_type: eventType,
-    doctor_id: doctorId,
+    doctor_id: isAdmin ? doctorId : user.id,
   }
-  await supabase.from("shift_events").insert(eventData)
+  await logShiftEvent(eventData)
 
   // 5. Notifications
 
@@ -709,7 +716,7 @@ export async function updateShift(shiftId: string, updates: any) {
           event_type: "recurrence_generated",
           notes: `Generadas ${shiftsToInsert.length} guardias futuras`,
         }
-        await supabase.from("shift_events").insert(eventData)
+        await logShiftEvent(eventData)
       }
     }
   }
@@ -721,7 +728,7 @@ export async function updateShift(shiftId: string, updates: any) {
     doctor_id: null, // Admin action
     notes: "Actualización por administrador",
   }
-  await supabase.from("shift_events").insert(eventData)
+  await logShiftEvent(eventData)
 
   // Handle Notifications
 
@@ -960,7 +967,7 @@ export async function clockIn(shiftId: string, doctorId: string, coords?: GeoCoo
   }
 
   // Audit event
-  await supabase.from("shift_events").insert({
+  await logShiftEvent({
     shift_id: shiftId,
     event_type: eventType,
     doctor_id: doctorId,
@@ -1036,7 +1043,7 @@ export async function clockOut(shiftId: string, doctorId: string, coords?: GeoCo
   }
 
   // Audit event
-  await supabase.from("shift_events").insert({
+  await logShiftEvent({
     shift_id: shiftId,
     event_type: "clock_out",
     doctor_id: doctorId,

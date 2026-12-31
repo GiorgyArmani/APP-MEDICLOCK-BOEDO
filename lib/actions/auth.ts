@@ -3,6 +3,7 @@
 import { getSupabaseServerClient, getSupabaseAdminClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
+import { isAuthApiError } from "@supabase/supabase-js"
 import { doctorNameFields } from "@/lib/utils/names"
 import { toWhatsAppNumber } from "@/lib/utils/phone"
 import { sendInvitationEmail, sendPasswordRecoveryEmail } from "@/lib/notifications/email"
@@ -81,6 +82,11 @@ export async function signIn(email: string, password: string) {
   })
 
   if (error) {
+    // Not an answer from Supabase Auth (outage, HTML error page): its message means nothing to the user
+    if (!isAuthApiError(error)) {
+      console.error("Sign in failed without a valid Supabase response:", error)
+      return { error: "No pudimos conectar con el servidor. Espera un momento e intenta nuevamente." }
+    }
     return { error: error.message }
   }
 
