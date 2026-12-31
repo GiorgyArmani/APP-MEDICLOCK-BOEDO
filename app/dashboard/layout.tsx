@@ -1,4 +1,4 @@
-import { getCurrentDoctor } from "@/lib/actions/auth"
+import { getCurrentDoctor, mustSetPassword } from "@/lib/actions/auth"
 import { mustUploadDocuments } from "@/lib/actions/documents"
 import { DocumentsSection } from "@/components/dashboard/documents-section"
 import { redirect } from "next/navigation"
@@ -22,12 +22,17 @@ export default async function DashboardLayout({
         redirect("/honorarios")
     }
 
+    const mustUpload = await mustUploadDocuments()
+    if (!mustUpload && (await mustSetPassword())) {
+        redirect("/auth/set-password")
+    }
+
     return (
         <SidebarProvider>
             <div className="flex min-h-screen">
                 <AppSidebar doctor={doctor} />
                 <SidebarLayoutContent doctor={doctor}>
-                    {(await mustUploadDocuments()) ? <DocumentsSection doctorId={doctor.id} required /> : children}
+                    {mustUpload ? <DocumentsSection doctorId={doctor.id} required /> : children}
                 </SidebarLayoutContent>
             </div>
         </SidebarProvider>

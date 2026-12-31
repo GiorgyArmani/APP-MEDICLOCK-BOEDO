@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server"
 import { getAssignedShiftsByDoctor, isCronRequest } from "@/lib/cron"
 import { sendMonthlyScheduleEmail } from "@/lib/notifications/email"
-import { SHIFT_TYPES } from "@/lib/constants/shift-types"
 import { getArgentinaTodayString } from "@/lib/utils/date-utils"
 import { addMonths, startOfMonth, endOfMonth, format, parseISO, subDays, isSameDay } from "date-fns"
 import { es } from "date-fns/locale"
@@ -47,8 +46,7 @@ export async function GET(request: Request) {
                     shifts.map(s => ({
                         date: format(parseISO(s.shift_date), 'dd/MM/yyyy'),
                         hours: s.shift_hours,
-                        category: SHIFT_TYPES.find((t) => t.value === s.shift_category)?.label ?? s.shift_category,
-                        area: s.shift_area,
+                        category: s.shift_category,
                         status: s.status === "confirmed" ? "Confirmada" : "Sin confirmar"
                     }))
                 )

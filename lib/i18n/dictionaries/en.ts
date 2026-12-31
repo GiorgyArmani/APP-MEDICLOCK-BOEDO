@@ -37,6 +37,15 @@ export const en: Dictionary = {
     successSubtitle: "Password reset instructions sent",
     successBody: "If you registered using your email and password, you will receive a password reset email.",
   },
+  invitation: {
+    title: "Welcome to MediClock",
+    subtitle: "Complete the steps we ask for and create your password at the end. If you leave halfway, open this same link again to continue.",
+    start: "Start",
+    invalid: "This link is not valid or has expired. Request a new one with the email you were invited with to create your password and continue.",
+    finished: "You already created your password. Log in with your email.",
+    failed: "We could not open your invitation. Wait a moment and try again.",
+    requestLink: "Request a new link",
+  },
   updatePassword: {
     verifying: "Verifying reset link…",
     title: "Reset your password",

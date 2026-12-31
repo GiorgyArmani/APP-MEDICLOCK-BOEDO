@@ -1,4 +1,4 @@
-import { getCurrentDoctor } from "@/lib/actions/auth"
+import { getCurrentDoctor, mustSetPassword } from "@/lib/actions/auth"
 import { redirect } from "next/navigation"
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { AppHeader } from "@/components/layout/app-header"
@@ -18,6 +18,10 @@ export default async function HonorariosLayout({
 
     if (doctor.role !== "honorarios" && doctor.role !== "administrator") {
         redirect("/dashboard")
+    }
+
+    if (await mustSetPassword()) {
+        redirect("/auth/set-password")
     }
 
     return (

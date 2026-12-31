@@ -35,6 +35,15 @@ export const es = {
     successSubtitle: "Instrucciones de recuperación enviadas",
     successBody: "Si te registraste con tu correo y contraseña, recibirás un email para restablecer tu contraseña.",
   },
+  invitation: {
+    title: "Te damos la bienvenida a MediClock",
+    subtitle: "Completa los pasos que te pedimos y, al final, crea tu contraseña. Si lo dejas a medias, vuelve a abrir este mismo enlace para continuar.",
+    start: "Comenzar",
+    invalid: "Este enlace no es válido o venció. Pide uno nuevo con el correo de tu invitación para crear tu contraseña y continuar.",
+    finished: "Ya creaste tu contraseña. Inicia sesión con tu correo.",
+    failed: "No pudimos abrir tu invitación. Espera un momento e intenta nuevamente.",
+    requestLink: "Pedir un enlace nuevo",
+  },
   updatePassword: {
     verifying: "Verificando enlace de recuperación…",
     title: "Restablecer tu contraseña",

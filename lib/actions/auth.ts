@@ -6,7 +6,10 @@ import { redirect } from "next/navigation"
 import { isAuthApiError } from "@supabase/supabase-js"
 import { doctorNameFields } from "@/lib/utils/names"
 import { toWhatsAppNumber } from "@/lib/utils/phone"
+import { createInvitationToken, readInvitationToken } from "@/lib/utils/invitation"
 import { sendInvitationEmail, sendPasswordRecoveryEmail } from "@/lib/notifications/email"
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
 
 /** The platform is closed: accounts only exist by invitation from an administrator. */
 export async function inviteUser(input: {
@@ -31,7 +34,7 @@ export async function inviteUser(input: {
   const { data, error: authError } = await adminSupabase.auth.admin.createUser({
     email,
     email_confirm: true,
-    user_metadata: { full_name: name.full_name },
+    user_metadata: { full_name: name.full_name, must_set_password: true },
   })
   if (authError) {
     console.error("Error creating invited user:", authError)
@@ -54,23 +57,47 @@ export async function inviteUser(input: {
 
   revalidatePath("/admin/doctors")
 
-  // The person sets their own password from the emailed link
-  const link = await createPasswordLink(email)
-  const emailResult = link ? await sendInvitationEmail(email, name.full_name, link) : null
-  return { success: true, emailSent: !!emailResult?.success }
+  // After "#" so the token never reaches the server logs
+  const link = `${SITE_URL}/auth/invitation#${createInvitationToken(data.user.id)}`
+  const emailResult = await sendInvitationEmail(email, name.full_name, link)
+  return { success: true, emailSent: emailResult.success }
 }
 
-async function createPasswordLink(email: string) {
+/** Logs in whoever opens their invitation, as many times as needed until they create their password. */
+export async function startInvitation(token: string): Promise<{ error?: "invalid" | "finished" | "failed" }> {
+  const userId = readInvitationToken(token)
+  if (!userId) return { error: "invalid" }
+
+  const adminSupabase = await getSupabaseAdminClient()
+  const { data, error } = await adminSupabase.auth.admin.getUserById(userId)
+  if (error) {
+    console.error("Error reading invited user:", error)
+    return { error: error.code === "user_not_found" ? "invalid" : "failed" }
+  }
+  if (data.user.user_metadata.must_set_password !== true) return { error: "finished" }
+
+  const link = await generatePasswordLink(data.user.email!)
+  if (!link) return { error: "failed" }
+  const supabase = await getSupabaseServerClient()
+  const { error: sessionError } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: link.hashed_token })
+  if (sessionError) {
+    console.error("Error starting invitation session:", sessionError)
+    return { error: "failed" }
+  }
+  return {}
+}
+
+async function generatePasswordLink(email: string) {
   const adminSupabase = await getSupabaseAdminClient()
   const { data, error } = await adminSupabase.auth.admin.generateLink({
     type: "recovery",
     email,
     options: {
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/auth/callback?next=/auth/update-password`,
+      redirectTo: `${SITE_URL}/auth/callback?next=/auth/update-password`,
     },
   })
   if (error) console.error("Error generating password link:", error)
-  return data?.properties?.action_link ?? null
+  return data?.properties ?? null
 }
 
 export async function signIn(email: string, password: string) {
@@ -122,8 +149,15 @@ export async function getCurrentDoctor() {
   return doctor
 }
 
+/** Last step of the onboarding: invited accounts have no password until they create one. */
+export async function mustSetPassword() {
+  const supabase = await getSupabaseServerClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  return user?.user_metadata.must_set_password === true
+}
+
 export async function forgotPassword(email: string) {
-  const link = await createPasswordLink(email)
+  const link = (await generatePasswordLink(email))?.action_link
   if (!link) {
     return { error: "No se pudo generar el enlace de recuperación. Verifica el correo." }
   }

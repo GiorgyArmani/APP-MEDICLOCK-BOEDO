@@ -93,7 +93,7 @@ export function UpdatePasswordForm({
     setError(null);
 
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      const { error } = await supabase.auth.updateUser({ password, data: { must_set_password: false } });
 
       if (error) throw error;
 
